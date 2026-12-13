@@ -1,7 +1,7 @@
 import { Component, inject, input, signal, effect } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { ApiService, Leccion, mensajeDeError } from '../../core/api.service';
+import { ApiService, ESTATICO, Leccion, mensajeDeError } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
 
 /** Muestra el texto de una lección. Los parámetros llegan desde la ruta /curso/:curso/leccion/:numero. */
@@ -12,7 +12,7 @@ import { ChatStore } from '../../core/chat.store';
     <div class="leccion">
       <header class="barra">
         <a [routerLink]="['/']" class="enlace">← Volver a los cursos</a>
-        @if (leccion(); as l) {
+        @if (!estatico && leccion(); as l) {
           <button type="button" class="secundario" (click)="preguntarSobre(l)">Preguntar sobre esta lección</button>
         }
       </header>
@@ -43,6 +43,7 @@ export class LeccionPagina {
   readonly curso = input.required<string>();
   readonly numero = input.required<string>();
 
+  protected readonly estatico = ESTATICO;
   readonly leccion = signal<Leccion | null>(null);
   readonly error = signal<string | null>(null);
 

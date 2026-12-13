@@ -25,3 +25,10 @@ describe('MarkdownPipe', () => {
     expect(new MarkdownPipe().transform(null)).toBe('');
   });
 });
+
+describe('búsqueda estática', () => {
+  it('normaliza tildes y descarta palabras cortas, como el back', async () => {
+    const { palabras } = await import('./core/apuntes-estaticos');
+    expect(palabras('Lección de MCP: ¿qué es stop_reason?')).toEqual(['leccion', 'mcp', 'que', 'stop_reason']);
+  });
+});

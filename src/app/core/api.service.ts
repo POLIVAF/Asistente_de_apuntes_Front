@@ -2,8 +2,14 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { environment } from '../../environments/environment';
+import { ApuntesEstaticos } from './apuntes-estaticos';
+
 /** En desarrollo, /api se redirige al back (http://localhost:8000) con proxy.conf.json. */
 export const API_URL = '/api';
+
+/** true en la versión publicada en GitHub Pages (sin back). */
+export const ESTATICO = environment.estatico;
 
 export interface Salud {
   estado: string;
@@ -60,30 +66,37 @@ export interface RespuestaAsistente {
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
+  private readonly estatico = inject(ApuntesEstaticos);
 
   salud(): Observable<Salud> {
+    if (ESTATICO) return this.estatico.salud();
     return this.http.get<Salud>(`${API_URL}/salud`);
   }
 
   cursos(): Observable<Curso[]> {
+    if (ESTATICO) return this.estatico.cursos();
     return this.http.get<Curso[]>(`${API_URL}/cursos`);
   }
 
   lecciones(curso: string): Observable<LeccionResumen[]> {
+    if (ESTATICO) return this.estatico.lecciones(curso);
     return this.http.get<LeccionResumen[]>(`${API_URL}/cursos/${encodeURIComponent(curso)}/lecciones`);
   }
 
   leccion(curso: string, numero: number): Observable<Leccion> {
+    if (ESTATICO) return this.estatico.leccion(curso, numero);
     return this.http.get<Leccion>(`${API_URL}/cursos/${encodeURIComponent(curso)}/lecciones/${numero}`);
   }
 
   buscar(q: string, curso?: string): Observable<ResultadoBusqueda[]> {
+    if (ESTATICO) return this.estatico.buscar(q, curso);
     const params: Record<string, string> = { q };
     if (curso) params['curso'] = curso;
     return this.http.get<ResultadoBusqueda[]>(`${API_URL}/buscar`, { params });
   }
 
   preguntar(pregunta: string, conversacionId: string | null): Observable<RespuestaAsistente> {
+    if (ESTATICO) return this.estatico.preguntar();
     return this.http.post<RespuestaAsistente>(`${API_URL}/preguntar`, {
       pregunta,
       conversacion_id: conversacionId,

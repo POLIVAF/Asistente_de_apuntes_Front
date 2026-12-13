@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { ApiService, Curso, LeccionResumen, ResultadoBusqueda, mensajeDeError } from '../../core/api.service';
+import { ApiService, ESTATICO, Curso, LeccionResumen, ResultadoBusqueda, mensajeDeError } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
 import { GRUPOS, Grupo, infoCurso } from '../../core/cursos.meta';
 
@@ -93,7 +93,9 @@ interface Seccion {
                         <li class="vacio">Cargando…</li>
                       }
                     </ol>
-                    <button type="button" class="secundario" (click)="preguntarSobre(c.curso)">Preguntar sobre este curso</button>
+                    @if (!estatico) {
+                      <button type="button" class="secundario" (click)="preguntarSobre(c.curso)">Preguntar sobre este curso</button>
+                    }
                   </div>
                 </div>
               </div>
@@ -114,6 +116,7 @@ export class CursosPagina {
   readonly lecciones = signal<Partial<Record<string, LeccionResumen[]>>>({});
   readonly resultados = signal<ResultadoBusqueda[] | null>(null);
   readonly error = signal<string | null>(null);
+  protected readonly estatico = ESTATICO;
   consulta = '';
   ultimaConsulta = '';
 

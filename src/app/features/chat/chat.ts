@@ -1,6 +1,7 @@
 import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { ESTATICO } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
@@ -17,13 +18,20 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
         </button>
       </header>
 
+      @if (estatico) {
+        <p class="alerta">
+          Esta es la versión publicada en GitHub Pages: puedes ver y buscar los apuntes, pero el chat con Claude
+          solo funciona en la versión local, con el back levantado.
+        </p>
+      }
+
       <div class="mensajes" #lista>
         @if (store.vacia()) {
           <div class="bienvenida">
             <p>Pregunta lo que quieras sobre los cursos. El asistente busca en tus notas y cita la lección.</p>
             <div class="sugerencias">
               @for (s of sugerencias; track s) {
-                <button type="button" (click)="store.enviar(s)">{{ s }}</button>
+                <button type="button" (click)="store.enviar(s)" [disabled]="estatico">{{ s }}</button>
               }
             </div>
           </div>
@@ -64,8 +72,9 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
           placeholder="Ej.: ¿Cuándo termina el bucle del agente?"
           aria-label="Pregunta"
           (keydown.enter)="enter($event)"
+          [disabled]="estatico"
         ></textarea>
-        <button type="submit" [disabled]="!pregunta.trim() || store.cargando()">Enviar</button>
+        <button type="submit" [disabled]="estatico || !pregunta.trim() || store.cargando()">Enviar</button>
       </form>
     </div>
   `,
@@ -74,6 +83,7 @@ export class Chat {
   protected readonly store = inject(ChatStore);
   private readonly lista = viewChild.required<ElementRef<HTMLElement>>('lista');
 
+  protected readonly estatico = ESTATICO;
   pregunta = '';
   readonly sugerencias = [
     '¿Qué es MCP y para qué sirve?',

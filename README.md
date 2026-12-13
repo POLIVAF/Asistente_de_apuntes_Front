@@ -35,6 +35,15 @@ Abre http://localhost:4200.
 
 **Desde Visual Studio (Abrir carpeta):** en la lista de elementos de inicio elige **"Front (puerto 4200)"** (definido en `.vs/launch.vs.json`) y pulsa ▶: ejecuta `ng serve --open` con Node y abre el navegador. Requiere `npm install` hecho y Node en `C:\Program Files\nodejs` (si está en otra ruta, cambia `project` en ese archivo). En la app de escritorio de Claude Code también se pueden levantar ambos con las configuraciones `asistente-back` y `asistente-front` de `.claude/launch.json`.
 
+## Versión publicada (GitHub Pages)
+https://polivaf.github.io/Asistente_de_apuntes_Front/
+
+Es una versión **estática**: no usa el back. Los apuntes van dentro de `public/apuntes.json` y el navegador lista, lee y busca en ese archivo. El chat con Claude queda desactivado (necesita el back y tu clave de la API, que no deben ir en una página pública).
+
+- Configuración de build `pages` (`npm run build:pages`): cambia `environment.ts` por `environment.pages.ts`, usa rutas con `#` y `baseHref` `/Asistente_de_apuntes_Front/`.
+- Se publica sola con `.github/workflows/pages.yml` en cada push a `main`.
+- **Para actualizar los apuntes publicados:** `npm run exportar-apuntes` (lee la carpeta `curso claude`), luego commit y push de `public/apuntes.json`.
+
 ## Pruebas
 
 ```powershell
