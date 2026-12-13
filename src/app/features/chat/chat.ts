@@ -1,8 +1,10 @@
 import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { ESTATICO } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
+import { enlazarCitas } from '../../shared/citas';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
 /** Conversación con el asistente: preguntas sobre los apuntes. */
@@ -25,7 +27,7 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
         </p>
       }
 
-      <div class="mensajes" #lista>
+      <div class="mensajes" #lista aria-live="polite" (click)="abrirCita($event)">
         @if (store.vacia()) {
           <div class="bienvenida">
             <p>Pregunta lo que quieras sobre los cursos. El asistente busca en tus notas y cita la lección.</p>
@@ -40,7 +42,7 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
         @for (m of store.mensajes(); track $index) {
           <article class="mensaje" [class]="m.rol">
             @if (m.rol === 'asistente') {
-              <div class="contenido" [innerHTML]="m.texto | markdown"></div>
+              <div class="contenido" [innerHTML]="citas(m.texto) | markdown"></div>
               <footer>
                 @for (h of m.herramientas; track $index) {
                   <span class="chip" [class.fallo]="h.error" [title]="entrada(h.entrada)">{{ h.nombre }}</span>
@@ -81,6 +83,8 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
 })
 export class Chat {
   protected readonly store = inject(ChatStore);
+  private readonly router = inject(Router);
+  protected readonly citas = enlazarCitas;
   private readonly lista = viewChild.required<ElementRef<HTMLElement>>('lista');
 
   protected readonly estatico = ESTATICO;
@@ -113,6 +117,16 @@ export class Chat {
     if ((evento as KeyboardEvent).shiftKey) return;
     evento.preventDefault();
     this.enviar();
+  }
+
+  /** Los enlaces a lecciones dentro de una respuesta se abren con el router, sin recargar la página. */
+  abrirCita(evento: MouseEvent): void {
+    const enlace = (evento.target as HTMLElement).closest('a');
+    const destino = enlace?.getAttribute('href');
+    if (destino?.startsWith('/curso/')) {
+      evento.preventDefault();
+      this.router.navigateByUrl(destino);
+    }
   }
 
   entrada(e: Record<string, unknown>): string {

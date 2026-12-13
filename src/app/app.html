@@ -1,3 +1,5 @@
+<a class="saltar" href="#contenido" (click)="saltarAlContenido($event)">Saltar al contenido</a>
+
 <header class="cabecera">
   <a class="marca" routerLink="/">
     <app-claude-logo [tamano]="26" />
@@ -7,12 +9,13 @@
     <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Cursos</a>
     <a routerLink="/preguntar" routerLinkActive="activo">Preguntar</a>
   </nav>
+  <app-buscador />
   @switch (salud()) {
     @case (null) {
       <span class="estado">Conectando…</span>
     }
     @case (false) {
-      <span class="estado caido">Back sin conexión (puerto 8000)</span>
+      <span class="estado caido">Back sin conexión (puerto 8000) · <button type="button" class="enlace" (click)="comprobar()">Reintentar</button></span>
     }
     @default {
       @if (salud(); as s) {
@@ -22,6 +25,6 @@
   }
 </header>
 
-<main class="principal">
+<main class="principal" id="contenido" tabindex="-1">
   <router-outlet />
 </main>

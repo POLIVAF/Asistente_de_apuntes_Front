@@ -7,6 +7,14 @@ Interfaz web del Asistente de apuntes, hecha en **Angular 21**. Se conecta al ba
 - **Preguntar** (`/preguntar`): chat con Claude sobre los apuntes. Muestra la respuesta en Markdown, las herramientas que usó el agente y los tokens. "Nueva conversación" reinicia el historial.
 - **Lección** (`/curso/:curso/leccion/:n`): texto de la nota, anterior/siguiente y "Preguntar sobre esta lección".
 
+## Experiencia de uso
+- **Lectura con formato:** títulos, listas y comandos (con botón *Copiar*) a partir del texto de las notas (`shared/formato-nota.ts`), índice "En esta lección" y barra de avance.
+- **Progreso de estudio** en el navegador (`core/progreso.service.ts`, localStorage): la lección se marca leída al llegar al final o con el botón; cada tarjeta muestra "N/M leídas" y la portada ofrece "Continuar donde quedaste".
+- **Navegación:** anterior/siguiente con título, "Fin del curso" en la última; atajos ← → y Esc.
+- **Búsqueda instantánea** en la cabecera (`shared/buscador.ts`): resultados al escribir, filtro por curso, ↑ ↓ Enter, **Ctrl K**; las coincidencias se resaltan también dentro de la lección (`?q=`).
+- **Chat:** las citas "(Curso — Lección N)" se convierten en enlaces a la lección (`shared/citas.ts`).
+- Esqueletos de carga, botón *Reintentar*, enlace "Saltar al contenido" y `aria-live` en el chat.
+
 ## Estructura
 | Archivo | Qué hace |
 |---|---|

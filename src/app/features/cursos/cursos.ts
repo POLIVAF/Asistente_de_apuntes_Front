@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { ApiService, ESTATICO, Curso, LeccionResumen, ResultadoBusqueda, mensajeDeError } from '../../core/api.service';
+import { ApiService, Curso, ESTATICO, LeccionResumen, mensajeDeError } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
 import { GRUPOS, Grupo, infoCurso } from '../../core/cursos.meta';
+import { ProgresoService } from '../../core/progreso.service';
 
 interface Seccion {
   grupo: Grupo;
@@ -13,41 +13,38 @@ interface Seccion {
   cursos: Curso[];
 }
 
-/** Portada: tarjetas de cursos agrupadas. Al hacer clic, la tarjeta se gira y muestra sus lecciones. */
+/** Portada: tarjetas de cursos agrupadas con su progreso. Al hacer clic, la tarjeta se gira y muestra sus lecciones. */
 @Component({
   selector: 'app-cursos',
-  imports: [FormsModule, RouterLink],
+  imports: [RouterLink],
   template: `
     <div class="portada">
       <section class="intro">
         <h1>Cursos</h1>
-        <p>Tus apuntes de Anthropic Academy. Haz clic en un curso para ver sus lecciones.</p>
-        <form class="buscador" (ngSubmit)="buscar()">
-          <input name="q" [(ngModel)]="consulta" placeholder="Buscar en los apuntes…" aria-label="Buscar en los apuntes" />
-          <button type="submit" [disabled]="!consulta.trim()">Buscar</button>
-        </form>
+        <p>Tus apuntes de Anthropic Academy. Haz clic en un curso para ver sus lecciones, o busca con <kbd>Ctrl K</kbd>.</p>
       </section>
 
-      @if (resultados(); as lista) {
-        <section class="resultados">
-          <header>
-            <h2>Resultados para "{{ ultimaConsulta }}" ({{ lista.length }})</h2>
-            <button class="enlace" type="button" (click)="resultados.set(null)">Cerrar</button>
-          </header>
-          @for (r of lista; track r.curso + r.leccion) {
-            <a class="resultado" [routerLink]="['/curso', r.curso, 'leccion', r.leccion]">
-              <strong>{{ r.titulo }}</strong>
-              <small>{{ r.curso }} · Lección {{ r.leccion }}</small>
-              <span>{{ r.extracto }}…</span>
-            </a>
-          } @empty {
-            <p class="vacio">Sin resultados.</p>
-          }
-        </section>
+      @if (progreso.ultima(); as u) {
+        <a class="continuar" [routerLink]="['/curso', u.curso, 'leccion', u.numero]">
+          <small>Continuar donde quedaste</small>
+          <strong>{{ u.numero }}. {{ u.titulo }}</strong>
+          <span>{{ u.curso }}</span>
+          <span class="flecha" aria-hidden="true">→</span>
+        </a>
       }
 
-      @if (error()) {
-        <p class="alerta">{{ error() }}</p>
+      @if (error(); as e) {
+        <div class="alerta con-accion">
+          <span>{{ e }}</span>
+          <button type="button" class="secundario" (click)="cargar()">Reintentar</button>
+        </div>
+      } @else if (!cargado()) {
+        <h2 class="titulo-seccion"><span class="esq esq-texto"></span></h2>
+        <div class="rejilla" aria-busy="true" aria-label="Cargando cursos">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="tarjeta esqueleto"><div class="esq esq-banda"></div><div class="esq esq-linea"></div><div class="esq esq-linea corta"></div></div>
+          }
+        </div>
       }
 
       @for (s of secciones(); track s.grupo) {
@@ -72,11 +69,20 @@ interface Seccion {
                           }
                         </svg>
                       </span>
+                      @if (progreso.leidas(c.curso) === c.lecciones) {
+                        <span class="completo">✓ Completado</span>
+                      }
                     </div>
                     <div class="pie">
                       <h3>{{ c.curso }}</h3>
                       <p>{{ descripcion(c.curso) }}</p>
-                      <small>{{ c.lecciones }} lecciones</small>
+                      <div class="avance">
+                        <small>{{ progreso.leidas(c.curso) }}/{{ c.lecciones }} leídas</small>
+                        <div class="medidor" role="progressbar" [attr.aria-valuenow]="progreso.leidas(c.curso)"
+                             aria-valuemin="0" [attr.aria-valuemax]="c.lecciones" [attr.aria-label]="'Progreso de ' + c.curso">
+                          <div [style.width.%]="(progreso.leidas(c.curso) / c.lecciones) * 100"></div>
+                        </div>
+                      </div>
                     </div>
                   </button>
 
@@ -88,9 +94,17 @@ interface Seccion {
                     </header>
                     <ol class="lista-lecciones">
                       @for (l of lecciones()[c.curso] ?? []; track l.numero) {
-                        <li><a [routerLink]="['/curso', c.curso, 'leccion', l.numero]">{{ l.numero }}. {{ l.titulo }}</a></li>
+                        <li [class.leida]="progreso.esLeida(c.curso, l.numero)">
+                          <a [routerLink]="['/curso', c.curso, 'leccion', l.numero]">
+                            <span class="check" aria-hidden="true">{{ progreso.esLeida(c.curso, l.numero) ? '✓' : l.numero + '.' }}</span>
+                            {{ l.titulo }}
+                            @if (progreso.esLeida(c.curso, l.numero)) { <span class="sr-only">(leída)</span> }
+                          </a>
+                        </li>
                       } @empty {
-                        <li class="vacio">Cargando…</li>
+                        @for (i of [1, 2, 3, 4, 5]; track i) {
+                          <li><span class="esq esq-linea"></span></li>
+                        }
                       }
                     </ol>
                     @if (!estatico) {
@@ -110,15 +124,14 @@ export class CursosPagina {
   private readonly api = inject(ApiService);
   private readonly chat = inject(ChatStore);
   private readonly router = inject(Router);
+  protected readonly progreso = inject(ProgresoService);
 
+  protected readonly estatico = ESTATICO;
   readonly cursos = signal<Curso[]>([]);
+  readonly cargado = signal(false);
   readonly girada = signal<string | null>(null);
   readonly lecciones = signal<Partial<Record<string, LeccionResumen[]>>>({});
-  readonly resultados = signal<ResultadoBusqueda[] | null>(null);
   readonly error = signal<string | null>(null);
-  protected readonly estatico = ESTATICO;
-  consulta = '';
-  ultimaConsulta = '';
 
   /** Cursos agrupados en el orden de GRUPOS. */
   readonly secciones = computed<Seccion[]>(() =>
@@ -132,8 +145,17 @@ export class CursosPagina {
   );
 
   constructor() {
+    this.cargar();
+  }
+
+  cargar(): void {
+    this.error.set(null);
+    this.cargado.set(false);
     this.api.cursos().subscribe({
-      next: (c) => this.cursos.set(c),
+      next: (c) => {
+        this.cursos.set(c);
+        this.cargado.set(true);
+      },
       error: (e) => this.error.set(mensajeDeError(e)),
     });
   }
@@ -152,14 +174,10 @@ export class CursosPagina {
     });
   }
 
-  buscar(): void {
-    const q = this.consulta.trim();
-    if (!q) return;
-    this.ultimaConsulta = q;
-    this.api.buscar(q).subscribe({
-      next: (r) => this.resultados.set(r),
-      error: (e) => this.error.set(mensajeDeError(e)),
-    });
+  /** Esc devuelve al frente la tarjeta girada. */
+  @HostListener('document:keydown.escape')
+  alEscape(): void {
+    this.girada.set(null);
   }
 
   preguntarSobre(curso: string): void {

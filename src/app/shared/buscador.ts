@@ -1,0 +1,138 @@
+import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+
+import { ApiService, Curso, ResultadoBusqueda, mensajeDeError } from '../core/api.service';
+import { Texto, terminosDe } from './resaltar';
+
+/**
+ * Buscador de la cabecera: busca mientras se escribe, resalta las coincidencias,
+ * filtra por curso y se maneja con el teclado (Ctrl+K, ↑ ↓, Enter, Esc).
+ */
+@Component({
+  selector: 'app-buscador',
+  imports: [FormsModule, Texto],
+  host: { class: 'buscador-global' },
+  template: `
+    <div class="caja" role="combobox" [attr.aria-expanded]="abierto()" aria-haspopup="listbox">
+      <span class="lupa" aria-hidden="true">⌕</span>
+      <input #entrada type="search" placeholder="Buscar en los apuntes…" aria-label="Buscar en los apuntes"
+             aria-controls="resultados-busqueda" autocomplete="off"
+             [ngModel]="consulta()" (ngModelChange)="consulta.set($event); abierto.set(true)"
+             (focus)="abierto.set(true)" (keydown)="teclas($event)" />
+      <kbd>Ctrl K</kbd>
+    </div>
+
+    @if (abierto() && consulta().trim().length > 1) {
+      <div class="desplegable" id="resultados-busqueda" role="listbox">
+        <div class="filtro">
+          <select [ngModel]="curso()" (ngModelChange)="curso.set($event)" aria-label="Filtrar por curso">
+            <option value="">Todos los cursos</option>
+            @for (c of cursos(); track c.curso) {
+              <option [value]="c.curso">{{ c.curso }}</option>
+            }
+          </select>
+          <span>{{ estado() }}</span>
+        </div>
+        @for (r of resultados(); track r.curso + r.leccion; let i = $index) {
+          <button type="button" class="resultado" role="option" [class.activo]="i === activo()"
+                  [attr.aria-selected]="i === activo()" (mouseenter)="activo.set(i)" (click)="abrir(r)">
+            <strong><app-texto [texto]="r.titulo" [terminos]="terminos()" /></strong>
+            <small>{{ r.curso }} · Lección {{ r.leccion }}</small>
+            <span><app-texto [texto]="r.extracto + '…'" [terminos]="terminos()" /></span>
+          </button>
+        }
+      </div>
+    }
+  `,
+})
+export class Buscador {
+  private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly entrada = viewChild.required<ElementRef<HTMLInputElement>>('entrada');
+
+  readonly consulta = signal('');
+  readonly curso = signal('');
+  readonly abierto = signal(false);
+  readonly activo = signal(0);
+  readonly cargando = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly cursos = signal<Curso[]>([]);
+  readonly resultados = signal<ResultadoBusqueda[]>([]);
+  readonly terminos = computed(() => terminosDe(this.consulta()));
+  readonly estado = computed(() => {
+    if (this.error()) return this.error();
+    if (this.cargando()) return 'Buscando…';
+    const n = this.resultados().length;
+    return n ? `${n} resultado${n === 1 ? '' : 's'}` : 'Sin resultados';
+  });
+
+  constructor() {
+    this.api.cursos().subscribe({ next: (c) => this.cursos.set(c), error: () => {} });
+
+    // Busca 250 ms después de la última tecla; una búsqueda nueva cancela la anterior.
+    const filtros = computed(() => ({ q: this.consulta().trim(), curso: this.curso() }));
+    toObservable(filtros)
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged((a, b) => a.q === b.q && a.curso === b.curso),
+        switchMap(({ q, curso }) => {
+          if (q.length < 2) return of({ lista: [] as ResultadoBusqueda[], error: null });
+          this.cargando.set(true);
+          return this.api.buscar(q, curso || undefined).pipe(
+            map((lista) => ({ lista, error: null as string | null })),
+            catchError((e) => of({ lista: [] as ResultadoBusqueda[], error: mensajeDeError(e) })),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ lista, error }) => {
+        this.cargando.set(false);
+        this.error.set(error);
+        this.resultados.set(lista);
+        this.activo.set(0);
+      });
+  }
+
+  abrir(r: ResultadoBusqueda): void {
+    this.abierto.set(false);
+    this.entrada().nativeElement.blur();
+    this.router.navigate(['/curso', r.curso, 'leccion', r.leccion], { queryParams: { q: this.consulta().trim() } });
+  }
+
+  teclas(evento: KeyboardEvent): void {
+    const total = this.resultados().length;
+    if (evento.key === 'ArrowDown' && total) {
+      evento.preventDefault();
+      this.activo.update((i) => (i + 1) % total);
+    } else if (evento.key === 'ArrowUp' && total) {
+      evento.preventDefault();
+      this.activo.update((i) => (i - 1 + total) % total);
+    } else if (evento.key === 'Enter' && total) {
+      evento.preventDefault();
+      this.abrir(this.resultados()[this.activo()]);
+    } else if (evento.key === 'Escape') {
+      evento.stopPropagation();
+      this.abierto.set(false);
+      this.entrada().nativeElement.blur();
+    }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  atajo(evento: KeyboardEvent): void {
+    if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
+      evento.preventDefault();
+      this.entrada().nativeElement.focus();
+      this.entrada().nativeElement.select();
+      this.abierto.set(true);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  clicFuera(evento: MouseEvent): void {
+    if (!this.host.nativeElement.contains(evento.target as Node)) this.abierto.set(false);
+  }
+}
