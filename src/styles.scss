@@ -1,0 +1,152 @@
+// Estilos globales del Asistente de apuntes: tema oscuro cálido, inspirado en Anthropic Academy.
+:root {
+  --fondo: #1a1918;
+  --superficie: #262523;
+  --superficie-2: #302e2b;
+  --borde: #3b3935;
+  --texto: #f2eee6;
+  --suave: #a9a397;
+  --acento: #d97757;
+  --acento-suave: rgba(217, 119, 87, .16);
+  --ok: #7fbf8e;
+  --error: #f08a7e;
+  --radio: 12px;
+  --serif: 'Tiempos Headline', Georgia, 'Times New Roman', serif;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+app-root { display: flex; flex-direction: column; height: 100vh; }
+h1 { font-family: var(--serif); font-weight: 400; font-size: 2.2rem; margin: 0; }
+h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); margin: 1.2rem 0 .5rem; }
+
+button {
+  font: inherit; cursor: pointer; border: 0; border-radius: var(--radio);
+  padding: .55rem 1rem; background: var(--acento); color: #1a1918; font-weight: 600;
+  &:disabled { opacity: .5; cursor: default; }
+  &.secundario { background: var(--superficie-2); color: var(--texto); border: 1px solid var(--borde); font-weight: 400; }
+  &.enlace { background: none; color: var(--acento); padding: 0; font-weight: 400; }
+}
+a { color: var(--acento); text-decoration: none; &:hover { text-decoration: underline; } }
+input, textarea {
+  font: inherit; width: 100%; padding: .6rem .8rem; border: 1px solid var(--borde); color: var(--texto);
+  border-radius: var(--radio); background: var(--superficie); resize: none;
+  &:focus { outline: 2px solid var(--acento-suave); border-color: var(--acento); }
+}
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.alerta { color: var(--error); background: rgba(240, 138, 126, .12); padding: .6rem .8rem; border-radius: var(--radio); }
+.vacio { color: var(--suave); }
+
+// Cabecera
+.cabecera {
+  display: flex; align-items: center; gap: 1.5rem; padding: .7rem 1.5rem;
+  background: var(--fondo); border-bottom: 1px solid var(--borde);
+  .marca { display: flex; gap: .55rem; align-items: center; color: var(--texto); font-size: 1.05rem;
+           &:hover { text-decoration: none; } }
+  .menu { display: flex; gap: .3rem; flex: 1;
+    a { color: var(--suave); padding: .35rem .75rem; border-radius: 999px;
+        &:hover { color: var(--texto); text-decoration: none; }
+        &.activo { color: var(--texto); background: var(--superficie-2); } } }
+  .estado { font-size: .8rem; color: var(--suave); &.ok { color: var(--ok); } &.caido { color: var(--error); } }
+}
+.principal { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+@media (max-width: 700px) {
+  .cabecera { flex-wrap: wrap; gap: .6rem; } .cabecera .estado { width: 100%; }
+  .portada { padding: 1.2rem 1rem 2rem; } .buscador input { min-width: 0; }
+}
+
+// Portada de cursos
+.portada { width: 100%; max-width: 1180px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+.intro { margin-bottom: 1rem; p { color: var(--suave); font-size: 1.1rem; margin: .5rem 0 1.2rem; } }
+.buscador { display: flex; gap: .5rem; max-width: 560px; }
+.titulo-seccion { font-family: var(--serif); font-size: 1.6rem; font-weight: 400; text-transform: none;
+                  letter-spacing: 0; color: var(--texto); margin: 2.2rem 0 1rem; }
+.resultados { margin-top: 1.2rem;
+  header { display: flex; justify-content: space-between; align-items: baseline; } }
+.resultado {
+  display: flex; flex-direction: column; gap: .15rem; padding: .7rem .9rem; margin-bottom: .5rem;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); color: var(--texto);
+  small { color: var(--suave); } span { font-size: .85rem; color: var(--suave); }
+  &:hover { border-color: var(--acento); text-decoration: none; }
+}
+
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 1.2rem; }
+
+// Tarjeta giratoria
+.tarjeta { height: 320px; perspective: 1400px; }
+.interior {
+  position: relative; height: 100%; transition: transform .7s cubic-bezier(.2, .7, .2, 1);
+  transform-style: preserve-3d;
+}
+.tarjeta.girada .interior { transform: rotateY(180deg); }
+.cara {
+  position: absolute; inset: 0; border-radius: var(--radio); overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: var(--superficie); border: 1px solid var(--borde);
+}
+.frente {
+  display: flex; flex-direction: column; padding: 0; text-align: left; color: var(--texto); font-weight: 400;
+  transition: border-color .2s, transform .2s;
+  &:hover { border-color: var(--color); transform: translateY(-3px); }
+  .banda { flex: 0 0 55%; background: var(--color); display: grid; place-items: center; }
+  .insignia {
+    width: 96px; height: 96px; display: grid; place-items: center; color: var(--color);
+    background: #e9e3d6; clip-path: polygon(50% 0, 90% 15%, 100% 55%, 80% 92%, 38% 100%, 4% 75%, 6% 28%);
+  }
+  .pie { flex: 1; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .35rem; }
+  h3 { font-family: var(--serif); font-weight: 400; font-size: 1.25rem; margin: 0; line-height: 1.2; }
+  p { margin: 0; color: var(--suave); font-size: .85rem; line-height: 1.35; flex: 1; }
+  small { color: var(--suave); font-size: .78rem; }
+}
+.dorso {
+  transform: rotateY(180deg); display: flex; flex-direction: column; padding: .9rem 1rem;
+  border-top: 6px solid var(--color);
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+  h3 { font-family: var(--serif); font-weight: 400; font-size: 1.1rem; margin: 0; }
+  .girar { background: var(--superficie-2); color: var(--texto); padding: .2rem .55rem; font-size: 1rem; }
+  > .secundario { margin-top: .6rem; }
+}
+.lista-lecciones {
+  flex: 1; overflow-y: auto; margin: .6rem 0 0; padding: 0 0 0 1.4rem; font-size: .88rem;
+  li { padding: .22rem 0; color: var(--suave); }
+  li::marker { content: ''; }
+  a { color: var(--texto); &:hover { color: var(--acento); } }
+}
+@media (prefers-reduced-motion: reduce) { .interior { transition: none; } }
+
+// Chat
+.chat { display: flex; flex-direction: column; height: 100%; padding: 1.2rem; max-width: 900px; width: 100%; margin: 0 auto;
+  h1 { font-size: 1.6rem; } }
+.mensajes { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .8rem; padding-right: .3rem; }
+.bienvenida { color: var(--suave); text-align: center; margin: auto; max-width: 520px; }
+.sugerencias { display: flex; flex-direction: column; gap: .5rem; margin-top: 1rem;
+  button { background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); font-weight: 400;
+           &:hover { border-color: var(--acento); } } }
+.mensaje {
+  padding: .8rem 1rem; border-radius: var(--radio); max-width: 85%; line-height: 1.55;
+  p { margin: 0; white-space: pre-wrap; }
+  &.usuario { align-self: flex-end; background: var(--superficie-2); }
+  &.asistente { align-self: flex-start; background: var(--superficie); border: 1px solid var(--borde); }
+  &.error { align-self: stretch; max-width: none; background: rgba(240, 138, 126, .12); color: var(--error); }
+  &.pensando { color: var(--suave); font-style: italic; }
+  .contenido > :first-child { margin-top: 0; } .contenido > :last-child { margin-bottom: 0; }
+  pre, code { background: var(--fondo); border-radius: 6px; font-size: .88em; }
+  pre { padding: .6rem; overflow-x: auto; }
+  footer { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; align-items: center; }
+}
+.chip { font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; background: var(--acento-suave); color: var(--acento);
+  &.fallo { background: rgba(240, 138, 126, .12); color: var(--error); } }
+.uso { font-size: .75rem; color: var(--suave); margin-left: auto; }
+.entrada { display: flex; gap: .5rem; margin-top: .8rem; align-items: flex-end; }
+
+// Lección
+.leccion { padding: 1.5rem; max-width: 900px; width: 100%; margin: 0 auto; h1 { font-size: 1.9rem; } }
+.migas { color: var(--suave); }
+.nota { white-space: pre-wrap; font-family: inherit; line-height: 1.6; background: var(--superficie);
+  border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.1rem 1.3rem; margin-top: 1rem; }
+.navegacion { display: flex; justify-content: space-between; margin: 1rem 0 2rem; }

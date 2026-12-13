@@ -1,0 +1,111 @@
+import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { ChatStore } from '../../core/chat.store';
+import { MarkdownPipe } from '../../shared/markdown.pipe';
+
+/** Conversación con el asistente: preguntas sobre los apuntes. */
+@Component({
+  selector: 'app-chat',
+  imports: [FormsModule, MarkdownPipe],
+  template: `
+    <div class="chat">
+      <header class="barra">
+        <h1>Pregúntale a tus apuntes</h1>
+        <button type="button" class="secundario" (click)="store.nueva()" [disabled]="store.vacia() || store.cargando()">
+          Nueva conversación
+        </button>
+      </header>
+
+      <div class="mensajes" #lista>
+        @if (store.vacia()) {
+          <div class="bienvenida">
+            <p>Pregunta lo que quieras sobre los cursos. El asistente busca en tus notas y cita la lección.</p>
+            <div class="sugerencias">
+              @for (s of sugerencias; track s) {
+                <button type="button" (click)="store.enviar(s)">{{ s }}</button>
+              }
+            </div>
+          </div>
+        }
+
+        @for (m of store.mensajes(); track $index) {
+          <article class="mensaje" [class]="m.rol">
+            @if (m.rol === 'asistente') {
+              <div class="contenido" [innerHTML]="m.texto | markdown"></div>
+              <footer>
+                @for (h of m.herramientas; track $index) {
+                  <span class="chip" [class.fallo]="h.error" [title]="entrada(h.entrada)">{{ h.nombre }}</span>
+                }
+                @if (m.uso; as u) {
+                  <span class="uso">{{ u.entrada + u.salida }} tokens · caché {{ u.cache_leida }}</span>
+                }
+                @if (m.motivoFin && m.motivoFin !== 'end_turn') {
+                  <span class="chip fallo">{{ m.motivoFin }}</span>
+                }
+              </footer>
+            } @else {
+              <p>{{ m.texto }}</p>
+            }
+          </article>
+        }
+
+        @if (store.cargando()) {
+          <article class="mensaje asistente pensando">Buscando en tus apuntes…</article>
+        }
+      </div>
+
+      <form class="entrada" (ngSubmit)="enviar()">
+        <textarea
+          name="pregunta"
+          [(ngModel)]="pregunta"
+          rows="2"
+          maxlength="4000"
+          placeholder="Ej.: ¿Cuándo termina el bucle del agente?"
+          aria-label="Pregunta"
+          (keydown.enter)="enter($event)"
+        ></textarea>
+        <button type="submit" [disabled]="!pregunta.trim() || store.cargando()">Enviar</button>
+      </form>
+    </div>
+  `,
+})
+export class Chat {
+  protected readonly store = inject(ChatStore);
+  private readonly lista = viewChild.required<ElementRef<HTMLElement>>('lista');
+
+  pregunta = '';
+  readonly sugerencias = [
+    '¿Qué es MCP y para qué sirve?',
+    '¿Cuándo termina el bucle del agente?',
+    '¿En qué se diferencia una skill de un subagente?',
+  ];
+
+  constructor() {
+    // Baja al último mensaje cada vez que llega uno nuevo.
+    effect(() => {
+      this.store.mensajes();
+      this.store.cargando();
+      queueMicrotask(() => {
+        const el = this.lista().nativeElement;
+        el.scrollTop = el.scrollHeight;
+      });
+    });
+  }
+
+  enviar(): void {
+    this.store.enviar(this.pregunta);
+    this.pregunta = '';
+  }
+
+  /** Enter envía; Shift+Enter hace salto de línea. */
+  enter(evento: Event): void {
+    if ((evento as KeyboardEvent).shiftKey) return;
+    evento.preventDefault();
+    this.enviar();
+  }
+
+  entrada(e: Record<string, unknown>): string {
+    return JSON.stringify(e);
+  }
+}

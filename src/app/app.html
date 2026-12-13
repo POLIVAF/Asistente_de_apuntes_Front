@@ -1,0 +1,27 @@
+<header class="cabecera">
+  <a class="marca" routerLink="/">
+    <app-claude-logo [tamano]="26" />
+    <strong>Asistente de apuntes</strong>
+  </a>
+  <nav class="menu">
+    <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Cursos</a>
+    <a routerLink="/preguntar" routerLinkActive="activo">Preguntar</a>
+  </nav>
+  @switch (salud()) {
+    @case (null) {
+      <span class="estado">Conectando…</span>
+    }
+    @case (false) {
+      <span class="estado caido">Back sin conexión (puerto 8000)</span>
+    }
+    @default {
+      @if (salud(); as s) {
+        <span class="estado ok">{{ s.cursos }} cursos · {{ s.modelo }}</span>
+      }
+    }
+  }
+</header>
+
+<main class="principal">
+  <router-outlet />
+</main>
