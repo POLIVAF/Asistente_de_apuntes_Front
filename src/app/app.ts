@@ -4,6 +4,7 @@ import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
 
 import { ApiService, Salud } from './core/api.service';
+import { ChatStore } from './core/chat.store';
 import { TemaService } from './core/tema.service';
 import { Buscador } from './shared/buscador';
 import { ClaudeLogo } from './shared/claude-logo';
@@ -16,6 +17,8 @@ import { ClaudeLogo } from './shared/claude-logo';
 export class App {
   private readonly api = inject(ApiService);
   protected readonly tema = inject(TemaService);
+  /** Para que el logo "piense" mientras el asistente responde. */
+  protected readonly chat = inject(ChatStore);
 
   /** true cuando el service worker ya descargó una versión nueva de la app. */
   protected readonly hayVersionNueva = signal(false);

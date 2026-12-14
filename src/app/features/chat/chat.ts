@@ -5,12 +5,13 @@ import { Router } from '@angular/router';
 import { ESTATICO } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
 import { enlazarCitas } from '../../shared/citas';
+import { ClaudeLogo } from '../../shared/claude-logo';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
 /** Conversación con el asistente: preguntas sobre los apuntes. */
 @Component({
   selector: 'app-chat',
-  imports: [FormsModule, MarkdownPipe],
+  imports: [FormsModule, MarkdownPipe, ClaudeLogo],
   template: `
     <div class="chat">
       <header class="barra">
@@ -43,7 +44,10 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
           <article class="mensaje" [class]="m.rol" [class.en-vivo]="m.enVivo">
             @if (m.rol === 'asistente') {
               @if (m.enVivo && !m.texto) {
-                <p class="pensando">{{ m.herramientas?.length ? 'Leyendo tus apuntes…' : 'Buscando en tus apuntes…' }}</p>
+                <p class="pensando">
+                  <app-claude-logo [tamano]="18" [pensando]="true" />
+                  {{ m.herramientas?.length ? 'Leyendo tus apuntes…' : 'Buscando en tus apuntes…' }}
+                </p>
               } @else {
                 <div class="contenido" [innerHTML]="citas(m.texto) | markdown"></div>
               }
