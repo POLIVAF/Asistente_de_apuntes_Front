@@ -1,9 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
 
-import { ApiService, Salud } from './core/api.service';
+import { ApiService, ESTATICO, Salud, VERSION_API_MINIMA } from './core/api.service';
 import { ChatStore } from './core/chat.store';
 import { TemaService } from './core/tema.service';
 import { Buscador } from './shared/buscador';
@@ -26,6 +26,11 @@ export class App {
 
   /** null = cargando, false = el back no responde. */
   protected readonly salud = signal<Salud | null | false>(null);
+  /** El back responde, pero con una versión anterior: quedó abierto un proceso viejo. */
+  protected readonly backAntiguo = computed(() => {
+    const s = this.salud();
+    return !ESTATICO && !!s && (s.version_api ?? 1) < VERSION_API_MINIMA;
+  });
 
   constructor() {
     this.comprobar();

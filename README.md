@@ -45,7 +45,7 @@ npm start
 
 Abre http://localhost:4200.
 
-**Desde Visual Studio (Abrir carpeta):** en la lista de elementos de inicio elige **"Front (puerto 4200)"** (definido en `.vs/launch.vs.json`) y pulsa ▶: ejecuta `ng serve --open` con Node y abre el navegador. Requiere `npm install` hecho y Node en `C:\Program Files\nodejs` (si está en otra ruta, cambia `project` en ese archivo). En la app de escritorio de Claude Code también se pueden levantar ambos con las configuraciones `asistente-back` y `asistente-front` de `.claude/launch.json`.
+**Desde Visual Studio (Abrir carpeta):** en la lista de elementos de inicio elige **"Front (puerto 4200)"** (definido en `.vs/launch.vs.json`) y pulsa ▶: ejecuta `scripts/servir.mjs --open` (igual que `npm start`), que levanta `ng serve` y abre el navegador. El lanzador cierra un `ng serve` anterior de este proyecto que haya quedado abierto, se cierra junto con el programa que lo inició y no deja procesos colgados. Si el back responde con una versión anterior (`version_api` menor a 2), la app lo avisa y el chat usa `/preguntar` sin respuesta en vivo. Requiere `npm install` hecho y Node en `C:\Program Files\nodejs` (si está en otra ruta, cambia `project` en ese archivo). En la app de escritorio de Claude Code también se pueden levantar ambos con las configuraciones `asistente-back` y `asistente-front` de `.claude/launch.json`.
 
 ## Versión publicada (GitHub Pages)
 https://polivaf.github.io/Asistente_de_apuntes_Front/

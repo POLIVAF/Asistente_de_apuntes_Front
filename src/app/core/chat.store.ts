@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, map } from 'rxjs';
 
-import { ApiService, ESTATICO, EventoChat, HerramientaUsada, Uso, mensajeDeError, preguntarEnVivo } from './api.service';
+import { ApiService, ESTATICO, EventoChat, HerramientaUsada, Uso, VERSION_API_MINIMA, mensajeDeError, preguntarEnVivo } from './api.service';
 
 export interface Mensaje {
   rol: 'usuario' | 'asistente' | 'error';
@@ -53,9 +53,13 @@ export class ChatStore {
     this.agregar({ rol: 'asistente', texto: '', herramientas: [], enVivo: true });
     this.cargando.set(true);
 
+    const version = this.api.versionBack();
     const eventos: Observable<EventoChat> = ESTATICO
       ? (this.api.preguntar(texto, conversacion) as unknown as Observable<EventoChat>)
-      : preguntarEnVivo(texto, conversacion);
+      : version !== null && version < VERSION_API_MINIMA
+        ? // Back anterior (sin /preguntar/en-vivo): se usa la respuesta completa de /preguntar.
+          this.api.preguntar(texto, conversacion).pipe(map((r): EventoChat => ({ tipo: 'fin', ...r })))
+        : preguntarEnVivo(texto, conversacion);
 
     this.suscripcion = eventos.subscribe({
       next: (e) => this.alRecibir(e),

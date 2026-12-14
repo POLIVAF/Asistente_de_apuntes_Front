@@ -6,7 +6,7 @@
       "type": "default",
       "name": "Front (puerto 4200)",
       "project": "C:\\Program Files\\nodejs\\node.exe",
-      "args": [ "node_modules\\@angular\\cli\\bin\\ng.js", "serve", "--open" ],
+      "args": [ "scripts\\servir.mjs", "--open" ],
       "currentDir": "${workspaceRoot}"
     }
   ]

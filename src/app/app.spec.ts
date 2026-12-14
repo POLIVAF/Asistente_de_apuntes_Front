@@ -197,3 +197,22 @@ describe('AccesibilidadService', () => {
     expect(s.activos()).toBe(0);
   });
 });
+
+describe('Back desactualizado', () => {
+  it('si /salud no trae version_api, el chat usa /preguntar (sin en vivo)', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { ApiService } = await import('./core/api.service');
+    const { ChatStore } = await import('./core/chat.store');
+    const { of } = await import('rxjs');
+    localStorage.clear();
+    const preguntar = vi.fn(() => of({ respuesta: 'hola', conversacion_id: 'c1', herramientas: [], pasos: 1, motivo_fin: 'end_turn', modelo: 'm', uso: { entrada: 1, salida: 1 } }));
+    const api = { versionBack: () => 1, preguntar };
+    TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
+    const chat = TestBed.inject(ChatStore);
+    chat.enviar('¿qué es MCP?');
+    expect(preguntar).toHaveBeenCalledOnce();
+    expect(chat.mensajes().at(-1)?.texto).toBe('hola');
+    expect(chat.cargando()).toBe(false);
+    TestBed.resetTestingModule();
+  });
+});

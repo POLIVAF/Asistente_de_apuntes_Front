@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { ApuntesEstaticos } from './apuntes-estaticos';
@@ -16,7 +16,12 @@ export interface Salud {
   cursos: number;
   modelo: string;
   esfuerzo: string;
+  /** Versión de la API del back (2 = respuestas en vivo). Un back anterior no la envía. */
+  version_api?: number;
 }
+
+/** Versión de la API que este front necesita. Si el back informa una menor, quedó corriendo código viejo. */
+export const VERSION_API_MINIMA = 2;
 
 export interface Curso {
   curso: string;
@@ -77,9 +82,12 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly estatico = inject(ApuntesEstaticos);
 
+  /** Versión de la API del último /salud (null = aún no se sabe). */
+  readonly versionBack = signal<number | null>(null);
+
   salud(): Observable<Salud> {
     if (ESTATICO) return this.estatico.salud();
-    return this.http.get<Salud>(`${API_URL}/salud`);
+    return this.http.get<Salud>(`${API_URL}/salud`).pipe(tap((s) => this.versionBack.set(s.version_api ?? 1)));
   }
 
   cursos(): Observable<Curso[]> {
