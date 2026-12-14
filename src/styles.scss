@@ -267,3 +267,5 @@ mark { background: rgba(217, 119, 87, .35); color: inherit; border-radius: 3px; 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .aviso-version { display: flex; justify-content: center; gap: .6rem; padding: .45rem 1rem; font-size: .88rem;
   background: var(--acento-suave); border-bottom: 1px solid var(--borde); }
+.buscador-global .grupo { display: block; padding: .3rem .4rem .2rem; color: var(--suave); font-size: .72rem;
+  text-transform: uppercase; letter-spacing: .05em; }

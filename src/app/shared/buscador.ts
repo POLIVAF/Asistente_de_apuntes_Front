@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
 import { ApiService, Curso, ResultadoBusqueda, mensajeDeError } from '../core/api.service';
+import { normalizar } from '../core/apuntes-estaticos';
 import { Texto, terminosDe } from './resaltar';
 
 /**
@@ -25,11 +26,22 @@ import { Texto, terminosDe } from './resaltar';
       <kbd title="También Ctrl+K fuera de la app de Claude">/</kbd>
     </div>
 
-    @if (abierto() && consulta().trim().length > 1) {
+    <!-- Solo con palabras de búsqueda (3 letras o más): con "//" o "a" no hay nada que mostrar. -->
+    @if (abierto() && terminos().length) {
       <div class="desplegable" id="resultados-busqueda" role="listbox">
+        @if (cursosQueCoinciden().length) {
+          <small class="grupo">Cursos</small>
+          @for (c of cursosQueCoinciden(); track c.curso) {
+            <button type="button" class="resultado curso" (click)="abrirCurso(c.curso)">
+              <strong><app-texto [texto]="c.curso" [terminos]="terminos()" /></strong>
+              <small>{{ c.lecciones }} lecciones · ver la tarjeta del curso</small>
+            </button>
+          }
+          <small class="grupo">Lecciones</small>
+        }
         <div class="filtro">
-          <select [ngModel]="curso()" (ngModelChange)="curso.set($event)" aria-label="Filtrar por curso">
-            <option value="">Todos los cursos</option>
+          <select [ngModel]="curso()" (ngModelChange)="curso.set($event)" aria-label="Buscar solo en un curso">
+            <option value="">Buscar en todos los cursos</option>
             @for (c of cursos(); track c.curso) {
               <option [value]="c.curso">{{ c.curso }}</option>
             }
@@ -63,6 +75,13 @@ export class Buscador {
   readonly cursos = signal<Curso[]>([]);
   readonly resultados = signal<ResultadoBusqueda[]>([]);
   readonly terminos = computed(() => terminosDe(this.consulta()));
+  /** Cursos cuyo nombre contiene todas las palabras buscadas (por ejemplo "mcp" o "agent skills"). */
+  readonly cursosQueCoinciden = computed(() => {
+    const t = this.terminos();
+    return this.cursos()
+      .filter((c) => t.every((p) => normalizar(c.curso).includes(p)))
+      .slice(0, 4);
+  });
   readonly estado = computed(() => {
     if (this.error()) return this.error();
     if (this.cargando()) return 'Buscando…';
@@ -95,6 +114,13 @@ export class Buscador {
         this.resultados.set(lista);
         this.activo.set(0);
       });
+  }
+
+  /** Lleva a la portada con la tarjeta de ese curso girada. */
+  abrirCurso(curso: string): void {
+    this.abierto.set(false);
+    this.entrada().nativeElement.blur();
+    this.router.navigate(['/'], { queryParams: { curso } });
   }
 
   abrir(r: ResultadoBusqueda): void {

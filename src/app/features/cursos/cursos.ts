@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { ApiService, Curso, ESTATICO, LeccionResumen, mensajeDeError } from '../../core/api.service';
@@ -52,7 +52,7 @@ interface Seccion {
           <h2 class="titulo-seccion">{{ s.titulo }}</h2>
           <div class="rejilla">
             @for (c of s.cursos; track c.curso) {
-              <div class="tarjeta" [class.girada]="girada() === c.curso" [style.--color]="s.color">
+              <div class="tarjeta" [class.girada]="girada() === c.curso" [style.--color]="s.color" [attr.data-curso]="c.curso">
                 <div class="interior">
                   <!-- Frente -->
                   <button type="button" class="cara frente" [inert]="girada() === c.curso" (click)="girar(c.curso)"
@@ -127,6 +127,8 @@ export class CursosPagina {
   protected readonly progreso = inject(ProgresoService);
 
   protected readonly estatico = ESTATICO;
+  /** ?curso=... (desde el buscador): gira la tarjeta de ese curso y la muestra. */
+  readonly curso = input<string>();
   readonly cursos = signal<Curso[]>([]);
   readonly cargado = signal(false);
   readonly girada = signal<string | null>(null);
@@ -144,8 +146,21 @@ export class CursosPagina {
       .filter((s) => s.cursos.length > 0),
   );
 
+  private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
     this.cargar();
+    effect(() => {
+      const curso = this.curso();
+      const existe = this.cursos().some((c) => c.curso === curso);
+      if (!curso || !existe) return;
+      untracked(() => this.girar(curso));
+      setTimeout(() =>
+        this.el.nativeElement
+          .querySelector(`[data-curso="${CSS.escape(curso)}"]`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      );
+    });
   }
 
   cargar(): void {
