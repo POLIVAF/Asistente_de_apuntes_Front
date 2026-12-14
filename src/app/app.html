@@ -15,18 +15,9 @@
           [title]="tema.tema() === 'claro' ? 'Tema oscuro' : 'Tema claro'">
     {{ tema.tema() === 'claro' ? '☾' : '☀' }}
   </button>
-  @switch (salud()) {
-    @case (null) {
-      <span class="estado">Conectando…</span>
-    }
-    @case (false) {
-      <span class="estado caido">Back sin conexión (puerto 8000) · <button type="button" class="enlace" (click)="comprobar()">Reintentar</button></span>
-    }
-    @default {
-      @if (salud(); as s) {
-        <span class="estado ok">{{ s.cursos }} cursos · {{ s.modelo }}</span>
-      }
-    }
+  <!-- Solo se avisa cuando el back no responde; si todo está bien no se muestra nada. -->
+  @if (salud() === false) {
+    <span class="estado caido">Back sin conexión (puerto 8000) · <button type="button" class="enlace" (click)="comprobar()">Reintentar</button></span>
   }
 </header>
 
