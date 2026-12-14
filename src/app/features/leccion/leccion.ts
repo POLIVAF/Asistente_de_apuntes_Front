@@ -254,7 +254,7 @@ export class LeccionPagina {
   atajos(evento: KeyboardEvent): void {
     const destino = evento.target as HTMLElement | null;
     if (evento.ctrlKey || evento.metaKey || evento.altKey) return;
-    if (destino?.closest('input, textarea, select, [contenteditable="true"], .buscador-global')) return;
+    if (destino?.closest('input, textarea, select, [contenteditable="true"], .buscador-global, .accesibilidad')) return;
     const l = this.leccion();
     if (!l) return;
     const anterior = this.anterior();

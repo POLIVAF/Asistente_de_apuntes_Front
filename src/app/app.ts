@@ -7,11 +7,12 @@ import { ApiService, Salud } from './core/api.service';
 import { ChatStore } from './core/chat.store';
 import { TemaService } from './core/tema.service';
 import { Buscador } from './shared/buscador';
+import { PanelAccesibilidad } from './shared/panel-accesibilidad';
 import { ClaudeLogo } from './shared/claude-logo';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClaudeLogo, Buscador],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClaudeLogo, Buscador, PanelAccesibilidad],
   templateUrl: './app.html',
 })
 export class App {

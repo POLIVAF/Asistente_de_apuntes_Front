@@ -172,3 +172,28 @@ describe('chat en vivo', () => {
     }
   });
 });
+
+describe('AccesibilidadService', () => {
+  it('aplica los ajustes como clases en <html>, los guarda y los restablece', async () => {
+    localStorage.clear();
+    const { AccesibilidadService } = await import('./core/accesibilidad.service');
+    const s = new AccesibilidadService();
+    const raiz = document.documentElement;
+    s.alternar('contraste');
+    s.alternar('sinAnimaciones');
+    s.siguienteTamano();
+    s.siguienteTamano();
+    expect(raiz.classList.contains('a11y-contraste')).toBe(true);
+    expect(raiz.classList.contains('a11y-sin-animaciones')).toBe(true);
+    expect(raiz.style.getPropertyValue('--escala-texto')).toBe('1.3');
+    expect(s.activos()).toBe(3);
+    // Otra instancia (como al recargar) lee lo guardado.
+    expect(new AccesibilidadService().ajustes().texto).toBe(2);
+    s.siguienteTamano();
+    s.siguienteTamano();
+    expect(s.ajustes().texto).toBe(0); // da la vuelta a "normal"
+    s.restablecer();
+    expect(raiz.classList.contains('a11y-contraste')).toBe(false);
+    expect(s.activos()).toBe(0);
+  });
+});

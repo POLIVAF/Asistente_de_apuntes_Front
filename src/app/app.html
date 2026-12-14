@@ -10,6 +10,7 @@
     <a routerLink="/preguntar" routerLinkActive="activo">Preguntar</a>
   </nav>
   <app-buscador />
+  <app-panel-accesibilidad />
   <button type="button" class="boton-tema" (click)="tema.alternar()"
           [attr.aria-label]="tema.tema() === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'"
           [title]="tema.tema() === 'claro' ? 'Tema oscuro' : 'Tema claro'">
