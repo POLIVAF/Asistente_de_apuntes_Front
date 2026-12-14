@@ -11,7 +11,7 @@ Interfaz web del Asistente de apuntes, hecha en **Angular 21**. Se conecta al ba
 - **Lectura con formato:** títulos, listas y comandos (con botón *Copiar*) a partir del texto de las notas (`shared/formato-nota.ts`), índice "En esta lección" y barra de avance.
 - **Progreso de estudio** en el navegador (`core/progreso.service.ts`, localStorage): la lección se marca leída al llegar al final o con el botón; cada tarjeta muestra "N/M leídas" y la portada ofrece "Continuar donde quedaste".
 - **Navegación:** anterior/siguiente con título, "Fin del curso" en la última; atajos ← → y Esc.
-- **Búsqueda instantánea** en la cabecera (`shared/buscador.ts`): resultados al escribir, filtro por curso, ↑ ↓ Enter, **Ctrl K**; las coincidencias se resaltan también dentro de la lección (`?q=`).
+- **Búsqueda instantánea** en la cabecera (`shared/buscador.ts`): resultados al escribir, filtro por curso, ↑ ↓ Enter, se abre con **/** (o **Ctrl K** en un navegador normal: dentro de la app de Claude, Ctrl K abre el buscador de la app); las coincidencias se resaltan también dentro de la lección (`?q=`).
 - **Chat:** las citas "(Curso — Lección N)" se convierten en enlaces a la lección (`shared/citas.ts`).
 - **Chat en vivo:** la respuesta aparece mientras se escribe (`/preguntar/en-vivo`, leído con `fetch` en `core/api.service.ts`), con las herramientas que va usando, botón **Detener** y **Copiar respuesta**. La conversación se guarda en el navegador y sobrevive a recargar; si el back se reinició, avisa y la siguiente pregunta empieza una nueva.
 - **Tema claro/oscuro:** botón en la cabecera (`core/tema.service.ts`); la primera vez sigue al sistema operativo.

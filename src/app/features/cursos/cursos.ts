@@ -21,7 +21,7 @@ interface Seccion {
     <div class="portada">
       <section class="intro">
         <h1>Cursos</h1>
-        <p>Tus apuntes de Anthropic Academy. Haz clic en un curso para ver sus lecciones, o busca con <kbd>Ctrl K</kbd>.</p>
+        <p>Tus apuntes de Anthropic Academy. Haz clic en un curso para ver sus lecciones, o pulsa <kbd>/</kbd> para buscar.</p>
       </section>
 
       @if (progreso.ultima(); as u) {

@@ -9,7 +9,7 @@ import { Texto, terminosDe } from './resaltar';
 
 /**
  * Buscador de la cabecera: busca mientras se escribe, resalta las coincidencias,
- * filtra por curso y se maneja con el teclado (Ctrl+K, ↑ ↓, Enter, Esc).
+ * filtra por curso y se maneja con el teclado (/ o Ctrl+K, ↑ ↓, Enter, Esc).
  */
 @Component({
   selector: 'app-buscador',
@@ -22,7 +22,7 @@ import { Texto, terminosDe } from './resaltar';
              aria-controls="resultados-busqueda" autocomplete="off"
              [ngModel]="consulta()" (ngModelChange)="consulta.set($event); abierto.set(true)"
              (focus)="abierto.set(true)" (keydown)="teclas($event)" />
-      <kbd>Ctrl K</kbd>
+      <kbd title="También Ctrl+K fuera de la app de Claude">/</kbd>
     </div>
 
     @if (abierto() && consulta().trim().length > 1) {
@@ -121,9 +121,15 @@ export class Buscador {
     }
   }
 
+  /**
+   * "/" abre el buscador (como en GitHub o YouTube). Ctrl+K también, salvo dentro de la app de
+   * escritorio de Claude, que usa Ctrl+K para su propio buscador antes de que llegue a la página.
+   */
   @HostListener('document:keydown', ['$event'])
   atajo(evento: KeyboardEvent): void {
-    if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
+    const enCampo = (evento.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]');
+    const barra = evento.key === '/' && !enCampo && !evento.ctrlKey && !evento.metaKey && !evento.altKey;
+    if (barra || ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k')) {
       evento.preventDefault();
       this.entrada().nativeElement.focus();
       this.entrada().nativeElement.select();
