@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -15,7 +15,7 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
     <div class="chat">
       <header class="barra">
         <h1>Pregúntale a tus apuntes</h1>
-        <button type="button" class="secundario" (click)="store.nueva()" [disabled]="store.vacia() || store.cargando()">
+        <button type="button" class="secundario" (click)="store.nueva()" [disabled]="store.vacia()">
           Nueva conversación
         </button>
       </header>
@@ -40,9 +40,13 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
         }
 
         @for (m of store.mensajes(); track $index) {
-          <article class="mensaje" [class]="m.rol">
+          <article class="mensaje" [class]="m.rol" [class.en-vivo]="m.enVivo">
             @if (m.rol === 'asistente') {
-              <div class="contenido" [innerHTML]="citas(m.texto) | markdown"></div>
+              @if (m.enVivo && !m.texto) {
+                <p class="pensando">{{ m.herramientas?.length ? 'Leyendo tus apuntes…' : 'Buscando en tus apuntes…' }}</p>
+              } @else {
+                <div class="contenido" [innerHTML]="citas(m.texto) | markdown"></div>
+              }
               <footer>
                 @for (h of m.herramientas; track $index) {
                   <span class="chip" [class.fallo]="h.error" [title]="entrada(h.entrada)">{{ h.nombre }}</span>
@@ -53,15 +57,16 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
                 @if (m.motivoFin && m.motivoFin !== 'end_turn') {
                   <span class="chip fallo">{{ m.motivoFin }}</span>
                 }
+                @if (!m.enVivo && m.texto) {
+                  <button type="button" class="enlace copiar-respuesta" (click)="copiar(m.texto, $index)">
+                    {{ copiado() === $index ? '✓ Copiada' : 'Copiar respuesta' }}
+                  </button>
+                }
               </footer>
             } @else {
               <p>{{ m.texto }}</p>
             }
           </article>
-        }
-
-        @if (store.cargando()) {
-          <article class="mensaje asistente pensando">Buscando en tus apuntes…</article>
         }
       </div>
 
@@ -76,7 +81,11 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
           (keydown.enter)="enter($event)"
           [disabled]="estatico"
         ></textarea>
-        <button type="submit" [disabled]="estatico || !pregunta.trim() || store.cargando()">Enviar</button>
+        @if (store.cargando()) {
+          <button type="button" class="secundario" (click)="store.detener()">Detener</button>
+        } @else {
+          <button type="submit" [disabled]="estatico || !pregunta.trim()">Enviar</button>
+        }
       </form>
     </div>
   `,
@@ -88,6 +97,7 @@ export class Chat {
   private readonly lista = viewChild.required<ElementRef<HTMLElement>>('lista');
 
   protected readonly estatico = ESTATICO;
+  readonly copiado = signal<number | null>(null);
   pregunta = '';
   readonly sugerencias = [
     '¿Qué es MCP y para qué sirve?',
@@ -100,9 +110,11 @@ export class Chat {
     effect(() => {
       this.store.mensajes();
       this.store.cargando();
+      // Solo si ya estaba abajo: así se puede subir a leer mientras la respuesta llega.
+      const el = this.lista().nativeElement;
+      const abajo = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
       queueMicrotask(() => {
-        const el = this.lista().nativeElement;
-        el.scrollTop = el.scrollHeight;
+        if (abajo) el.scrollTop = el.scrollHeight;
       });
     });
   }
@@ -126,6 +138,16 @@ export class Chat {
     if (destino?.startsWith('/curso/')) {
       evento.preventDefault();
       this.router.navigateByUrl(destino);
+    }
+  }
+
+  async copiar(texto: string, indice: number): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(texto);
+      this.copiado.set(indice);
+      setTimeout(() => this.copiado.set(null), 1500);
+    } catch {
+      // Sin permiso de portapapeles: no se hace nada.
     }
   }
 

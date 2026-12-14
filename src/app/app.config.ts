@@ -1,6 +1,7 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 
 import { environment } from '../environments/environment';
 
@@ -15,5 +16,10 @@ export const appConfig: ApplicationConfig = {
     environment.estatico
       ? provideRouter(routes, withComponentInputBinding(), withHashLocation())
       : provideRouter(routes, withComponentInputBinding()),
+    // Service worker (solo en builds de producción): guarda la app y los apuntes para usarlos sin conexión.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
 };

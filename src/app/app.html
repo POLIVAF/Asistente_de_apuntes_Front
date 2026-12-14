@@ -10,6 +10,11 @@
     <a routerLink="/preguntar" routerLinkActive="activo">Preguntar</a>
   </nav>
   <app-buscador />
+  <button type="button" class="boton-tema" (click)="tema.alternar()"
+          [attr.aria-label]="tema.tema() === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'"
+          [title]="tema.tema() === 'claro' ? 'Tema oscuro' : 'Tema claro'">
+    {{ tema.tema() === 'claro' ? '☾' : '☀' }}
+  </button>
   @switch (salud()) {
     @case (null) {
       <span class="estado">Conectando…</span>
@@ -24,6 +29,13 @@
     }
   }
 </header>
+
+@if (hayVersionNueva()) {
+  <div class="aviso-version" role="status">
+    Hay una versión nueva de la app.
+    <button type="button" class="enlace" (click)="actualizar()">Actualizar</button>
+  </div>
+}
 
 <main class="principal" id="contenido" tabindex="-1">
   <router-outlet />

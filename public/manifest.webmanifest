@@ -1,0 +1,12 @@
+{
+  "name": "Asistente de apuntes",
+  "short_name": "Apuntes",
+  "description": "Apuntes de Anthropic Academy: lectura, búsqueda y progreso de estudio.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1918",
+  "theme_color": "#1a1918",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -98,3 +98,77 @@ describe('ProgresoService', () => {
     expect(otra.leidas('Curso A')).toBe(1);
   });
 });
+
+describe('chat en vivo', () => {
+  /** Respuesta SSE falsa, partida en trozos que cortan los eventos por la mitad. */
+  function respuestaSSE(eventos: object[]): Response {
+    const texto = eventos.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('');
+    const trozos = [texto.slice(0, 17), texto.slice(17, 60), texto.slice(60)];
+    const cuerpo = new ReadableStream<Uint8Array>({
+      start(c) {
+        for (const t of trozos) c.enqueue(new TextEncoder().encode(t));
+        c.close();
+      },
+    });
+    return new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  }
+
+  const EVENTOS = [
+    { tipo: 'inicio', conversacion_id: 'c1' },
+    { tipo: 'paso', numero: 1 },
+    { tipo: 'texto', texto: 'Voy a buscar' },
+    { tipo: 'herramienta', nombre: 'buscar_notas', entrada: {}, error: false },
+    { tipo: 'paso', numero: 2 },
+    { tipo: 'texto', texto: 'Hola ' },
+    { tipo: 'texto', texto: 'mundo' },
+    {
+      tipo: 'fin', conversacion_id: 'c1', respuesta: 'Hola mundo', motivo_fin: 'end_turn', pasos: 2,
+      herramientas_usadas: [{ nombre: 'buscar_notas', entrada: {}, error: false }],
+      uso: { entrada: 1, salida: 2, cache_leida: 0, cache_creada: 0 },
+    },
+  ];
+
+  it('preguntarEnVivo arma los eventos aunque lleguen partidos', async () => {
+    const { preguntarEnVivo } = await import('./core/api.service');
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => respuestaSSE(EVENTOS)) as typeof fetch;
+    try {
+      const recibidos: { tipo: string }[] = [];
+      await new Promise<void>((fin, falla) =>
+        preguntarEnVivo('hola', null).subscribe({ next: (e) => recibidos.push(e), error: falla, complete: fin }),
+      );
+      expect(recibidos.map((e) => e.tipo)).toEqual(EVENTOS.map((e) => e.tipo));
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it('ChatStore muestra el texto en vivo, deja la respuesta final y la guarda', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideHttpClient } = await import('@angular/common/http');
+    const { ChatStore } = await import('./core/chat.store');
+    localStorage.clear();
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => respuestaSSE(EVENTOS)) as typeof fetch;
+    try {
+      TestBed.configureTestingModule({ providers: [provideHttpClient()] });
+      const store = TestBed.inject(ChatStore);
+      store.enviar('hola');
+      expect(store.cargando()).toBe(true);
+      expect(store.mensajes()[1].enVivo).toBe(true);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(store.cargando()).toBe(false);
+      const ultimo = store.mensajes()[1];
+      expect(ultimo.texto).toBe('Hola mundo');
+      expect(ultimo.herramientas?.length).toBe(1);
+      expect(store.conversacionId()).toBe('c1');
+      TestBed.tick();
+      const guardado = JSON.parse(localStorage.getItem('asistente-de-apuntes.chat')!);
+      expect(guardado.conversacionId).toBe('c1');
+      expect(guardado.mensajes.length).toBe(2);
+    } finally {
+      globalThis.fetch = original;
+      TestBed.resetTestingModule();
+    }
+  });
+});

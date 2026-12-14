@@ -1,11 +1,21 @@
 <!doctype html>
 <html lang="es">
 <head>
+  <script>
+    // Tema antes de dibujar: el guardado o, si no hay, el del sistema operativo.
+    try {
+      var tema = localStorage.getItem('asistente-de-apuntes.tema') ||
+        (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro');
+      document.documentElement.dataset.tema = tema;
+    } catch (e) {}
+  </script>
   <meta charset="utf-8">
   <title>Asistente de apuntes</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1a1918">
 </head>
 <body>
   <app-root></app-root>

@@ -1,7 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
+import { filter } from 'rxjs';
 
 import { ApiService, Salud } from './core/api.service';
+import { TemaService } from './core/tema.service';
 import { Buscador } from './shared/buscador';
 import { ClaudeLogo } from './shared/claude-logo';
 
@@ -12,12 +15,26 @@ import { ClaudeLogo } from './shared/claude-logo';
 })
 export class App {
   private readonly api = inject(ApiService);
+  protected readonly tema = inject(TemaService);
+
+  /** true cuando el service worker ya descargó una versión nueva de la app. */
+  protected readonly hayVersionNueva = signal(false);
 
   /** null = cargando, false = el back no responde. */
   protected readonly salud = signal<Salud | null | false>(null);
 
   constructor() {
     this.comprobar();
+    const sw = inject(SwUpdate);
+    if (sw.isEnabled) {
+      sw.versionUpdates
+        .pipe(filter((e): e is VersionReadyEvent => e.type === 'VERSION_READY'))
+        .subscribe(() => this.hayVersionNueva.set(true));
+    }
+  }
+
+  actualizar(): void {
+    location.reload();
   }
 
   comprobar(): void {

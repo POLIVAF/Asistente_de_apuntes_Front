@@ -18,6 +18,29 @@
   color-scheme: dark;
 }
 
+// Tema claro: mismas variables, otros valores. Lo elige el botón de la cabecera
+// (o el sistema operativo la primera vez); index.html lo aplica antes de dibujar para evitar parpadeos.
+:root[data-tema='claro'] {
+  --fondo: #faf9f5;
+  --superficie: #ffffff;
+  --superficie-2: #f0eee6;
+  --borde: #e3dfd4;
+  --texto: #1f1e1d;
+  --suave: #6b675e;
+  --acento: #c6613f;
+  --acento-suave: rgba(198, 97, 63, .12);
+  --ok: #2f7d4a;
+  --error: #b5402f;
+  color-scheme: light;
+}
+.boton-tema { background: none; color: var(--suave); border: 1px solid var(--borde); border-radius: 999px;
+  width: 2.1rem; height: 2.1rem; padding: 0; font-size: 1rem; font-weight: 400; flex-shrink: 0;
+  &:hover { color: var(--texto); } }
+.mensaje.en-vivo .contenido > :last-child::after { content: '▍'; color: var(--acento); animation: parpadeo 1s steps(2) infinite; }
+@keyframes parpadeo { 50% { opacity: 0; } }
+.mensaje footer { align-items: center; }
+.copiar-respuesta { font-size: .8rem; margin-left: auto; }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 app-root { display: flex; flex-direction: column; height: 100vh; }
@@ -235,3 +258,5 @@ mark { background: rgba(217, 119, 87, .35); color: inherit; border-radius: 3px; 
   border-radius: 8px; &:focus { top: .5rem; } }
 .principal:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.aviso-version { display: flex; justify-content: center; gap: .6rem; padding: .45rem 1rem; font-size: .88rem;
+  background: var(--acento-suave); border-bottom: 1px solid var(--borde); }

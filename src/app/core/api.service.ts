@@ -63,6 +63,15 @@ export interface RespuestaAsistente {
   uso: Uso;
 }
 
+/** Eventos de /preguntar/en-vivo (Server-Sent Events). */
+export type EventoChat =
+  | { tipo: 'inicio'; conversacion_id: string }
+  | { tipo: 'paso'; numero: number }
+  | { tipo: 'texto'; texto: string }
+  | ({ tipo: 'herramienta' } & HerramientaUsada)
+  | ({ tipo: 'fin' } & RespuestaAsistente)
+  | { tipo: 'error'; estado: number; detalle: string };
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -102,6 +111,60 @@ export class ApiService {
       conversacion_id: conversacionId,
     });
   }
+}
+
+/**
+ * Pregunta con respuesta en vivo. Usa fetch porque HttpClient entrega la respuesta completa al final.
+ * Al cancelar la suscripción se corta la conexión (botón "Detener").
+ */
+export function preguntarEnVivo(pregunta: string, conversacionId: string | null): Observable<EventoChat> {
+  return new Observable<EventoChat>((observador) => {
+    const control = new AbortController();
+    (async () => {
+      let r: Response;
+      try {
+        r = await fetch(`${API_URL}/preguntar/en-vivo`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ pregunta, conversacion_id: conversacionId }),
+          signal: control.signal,
+        });
+      } catch (e) {
+        if (!control.signal.aborted) observador.error(new HttpErrorResponse({ status: 0 }));
+        return;
+      }
+      if (!r.ok || !r.body) {
+        const error = await r.json().catch(() => null);
+        observador.error(new HttpErrorResponse({ status: r.status, statusText: r.statusText, error }));
+        return;
+      }
+      const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let pendiente = '';
+      try {
+        for (;;) {
+          const { value, done } = await lector.read();
+          if (done) break;
+          pendiente += value;
+          // Cada evento termina con una línea en blanco; puede llegar partido entre lecturas.
+          let corte: number;
+          while ((corte = pendiente.indexOf('\n\n')) >= 0) {
+            const bloque = pendiente.slice(0, corte);
+            pendiente = pendiente.slice(corte + 2);
+            const datos = bloque
+              .split('\n')
+              .filter((l) => l.startsWith('data: '))
+              .map((l) => l.slice(6))
+              .join('\n');
+            if (datos) observador.next(JSON.parse(datos) as EventoChat);
+          }
+        }
+        observador.complete();
+      } catch {
+        if (!control.signal.aborted) observador.error(new HttpErrorResponse({ status: 0 }));
+      }
+    })();
+    return () => control.abort();
+  });
 }
 
 /** Convierte un error HTTP en un mensaje legible para el usuario. */
