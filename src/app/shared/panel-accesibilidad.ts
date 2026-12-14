@@ -15,10 +15,13 @@ type Interruptor = Exclude<keyof Ajustes, 'texto'>;
     <button #boton type="button" class="boton-a11y" (click)="alternarPanel()"
             [attr.aria-expanded]="abierto()" aria-controls="panel-accesibilidad"
             aria-label="Accesibilidad (Alt+A)" title="Accesibilidad (Alt+A)">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor"
-           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="4.5" r="1.8" fill="currentColor" stroke="none" />
-        <path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5v4.5M12 14l-3.2 6M12 14l3.2 6" />
+      <!-- Persona en silla de ruedas (símbolo internacional de accesibilidad), dibujo propio. -->
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10" cy="3.6" r="1.9" fill="currentColor" stroke="none" />
+        <path d="M10 7v6.5h6l2.6 5.5" />
+        <path d="M10 10h5" />
+        <path d="M7.2 10.6a5.6 5.6 0 1 0 7.9 6.8" />
       </svg>
       @if (a11y.activos()) {
         <span class="punto" aria-hidden="true"></span>
