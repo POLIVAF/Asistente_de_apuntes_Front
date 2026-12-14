@@ -21,7 +21,7 @@ import { Texto, terminosDe } from './resaltar';
       <input #entrada type="search" placeholder="Buscar en los apuntes…" aria-label="Buscar en los apuntes"
              aria-controls="resultados-busqueda" autocomplete="off"
              [ngModel]="consulta()" (ngModelChange)="consulta.set($event); abierto.set(true)"
-             (focus)="abierto.set(true)" (keydown)="teclas($event)" />
+             (focus)="abierto.set(true)" (keydown)="teclas($event)" (beforeinput)="antesDeEscribir($event)" />
       <kbd title="También Ctrl+K fuera de la app de Claude">/</kbd>
     </div>
 
@@ -131,10 +131,23 @@ export class Buscador {
     const barra = evento.key === '/' && !enCampo && !evento.ctrlKey && !evento.metaKey && !evento.altKey;
     if (barra || ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k')) {
       evento.preventDefault();
+      if (barra) this.barraPendiente = Date.now();
       this.entrada().nativeElement.focus();
       this.entrada().nativeElement.select();
       this.abierto.set(true);
     }
+  }
+
+  /** Momento en que "/" abrió el buscador; sirve para no escribir esa misma "/" en el cuadro. */
+  private barraPendiente = 0;
+
+  /**
+   * Algunos navegadores (por ejemplo el panel de la app de Claude) escriben el carácter aparte de la
+   * pulsación, así que cancelar la tecla no alcanza: se descarta la "/" que llega justo después de abrir.
+   */
+  antesDeEscribir(evento: InputEvent): void {
+    if (evento.data === '/' && Date.now() - this.barraPendiente < 300) evento.preventDefault();
+    this.barraPendiente = 0;
   }
 
   @HostListener('document:click', ['$event'])
