@@ -12,7 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 
 import { ApiService, ESTATICO, Leccion, LeccionResumen, mensajeDeError } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
@@ -85,7 +85,7 @@ import { Texto, terminosDe } from '../../shared/resaltar';
                   </ul>
                 }
                 @case ('ol') {
-                  <ol>
+                  <ol [start]="b.inicio">
                     @for (it of b.items; track $index) {
                       <li>
                         <app-texto [texto]="it.texto" [terminos]="terminos()" />
@@ -177,11 +177,13 @@ export class LeccionPagina {
   private contenedor: HTMLElement | null = null;
 
   constructor() {
-    effect(() => {
+    effect((alLimpiar) => {
       const curso = this.curso();
       const numero = Number(this.numero());
       this.intento();
-      untracked(() => this.cargar(curso, numero));
+      const carga = untracked(() => this.cargar(curso, numero));
+      // Al cambiar de lección o salir se descarta la carga pendiente: si llega tarde, no reemplaza a la actual.
+      alLimpiar(() => carga.unsubscribe());
     });
 
     afterNextRender(() => {
@@ -192,12 +194,12 @@ export class LeccionPagina {
     });
   }
 
-  private cargar(curso: string, numero: number): void {
+  private cargar(curso: string, numero: number): Subscription {
     this.leccion.set(null);
     this.error.set(null);
     this.avance.set(0);
     this.contenedor?.scrollTo({ top: 0 });
-    forkJoin({ leccion: this.api.leccion(curso, numero), lista: this.api.lecciones(curso) }).subscribe({
+    return forkJoin({ leccion: this.api.leccion(curso, numero), lista: this.api.lecciones(curso) }).subscribe({
       next: ({ leccion, lista }) => {
         this.lista.set(lista);
         this.leccion.set(leccion);

@@ -19,7 +19,9 @@ export type Bloque =
   | { tipo: 'h2'; texto: string; id: string }
   | { tipo: 'h3'; texto: string }
   | { tipo: 'p'; texto: string }
-  | { tipo: 'ul' | 'ol'; items: Item[] }
+  | { tipo: 'ul'; items: Item[] }
+  /** inicio: número del primer elemento (una lista cortada por un texto o un comando sigue donde iba). */
+  | { tipo: 'ol'; inicio: number; items: Item[] }
   | { tipo: 'code'; lineas: string[] };
 
 const TITULO_LECCION = /^Lecci[oó]n \d+ - /;
@@ -59,6 +61,7 @@ export function formatearNota(texto: string): Bloque[] {
     }
     for (const linea of resto) agregarLinea(bloques, linea);
   }
+  for (const b of bloques) if (b.tipo === 'code') b.lineas = quitarSangriaComun(b.lineas);
   return bloques;
 }
 
@@ -83,18 +86,25 @@ function agregarLinea(bloques: Bloque[], linea: string): void {
     return;
   }
   if (sangria >= 4) {
-    if (ultimo?.tipo === 'code') ultimo.lineas.push(t);
-    else bloques.push({ tipo: 'code', lineas: [t] });
+    if (ultimo?.tipo === 'code') ultimo.lineas.push(linea);
+    else bloques.push({ tipo: 'code', lineas: [linea] });
     return;
   }
   const tipoLista = VINETA.test(t) ? 'ul' : NUMERADO.test(t) ? 'ol' : null;
   if (tipoLista) {
     const item = { texto: t.replace(tipoLista === 'ul' ? VINETA : NUMERADO, ''), hijos: [] };
     if (ultimo?.tipo === tipoLista) ultimo.items.push(item);
-    else bloques.push({ tipo: tipoLista, items: [item] });
+    else if (tipoLista === 'ol') bloques.push({ tipo: 'ol', inicio: parseInt(t, 10), items: [item] });
+    else bloques.push({ tipo: 'ul', items: [item] });
     return;
   }
   bloques.push({ tipo: 'p', texto: t });
+}
+
+/** Quita la sangría que comparten todas las líneas y conserva la propia del código (Python, YAML…). */
+function quitarSangriaComun(lineas: string[]): string[] {
+  const comun = Math.min(...lineas.map((l) => l.length - l.trimStart().length));
+  return lineas.map((l) => l.slice(comun));
 }
 
 function idUnico(texto: string, usados: Set<string>): string {

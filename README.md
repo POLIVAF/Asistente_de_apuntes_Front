@@ -53,7 +53,7 @@ https://polivaf.github.io/Asistente_de_apuntes_Front/
 Es una versión **estática**: no usa el back. Los apuntes van dentro de `public/apuntes.json` y el navegador lista, lee y busca en ese archivo. El chat con Claude queda desactivado (necesita el back y tu clave de la API, que no deben ir en una página pública).
 
 - Configuración de build `pages` (`npm run build:pages`): cambia `environment.ts` por `environment.pages.ts`, usa rutas con `#` y `baseHref` `/Asistente_de_apuntes_Front/`.
-- Se publica sola con `.github/workflows/pages.yml` en cada push a `main`.
+- Se publica sola con `.github/workflows/pages.yml` en cada push a `main`, solo si pasan las pruebas.
 - **Para actualizar los apuntes publicados:** `npm run exportar-apuntes` (lee la carpeta `curso claude`), luego commit y push de `public/apuntes.json`.
 
 ## Pruebas

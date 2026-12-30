@@ -216,3 +216,207 @@ describe('Back desactualizado', () => {
     TestBed.resetTestingModule();
   });
 });
+
+describe('formatearNota: código', () => {
+  it('conserva la sangría relativa del código', async () => {
+    const { formatearNota } = await import('./shared/formato-nota');
+    const codigo = (nota: string[]) => formatearNota(['Lección 1 - X', '', 'Ejemplo:', ...nota].join('\n')).find((b) => b.tipo === 'code');
+    expect(codigo(['    def f():', '        return 1'])).toEqual({ tipo: 'code', lineas: ['def f():', '    return 1'] });
+    // Se quita la sangría común, aunque la primera línea sea la más metida.
+    expect(codigo(['          paso: 1', '      raiz:'])).toEqual({ tipo: 'code', lineas: ['    paso: 1', 'raiz:'] });
+  });
+});
+
+describe('Chat: escribir mientras responde', () => {
+  it('Enter no borra lo escrito si la respuesta anterior sigue llegando', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { NEVER } = await import('rxjs');
+    const { ApiService } = await import('./core/api.service');
+    const { ChatStore } = await import('./core/chat.store');
+    const { Chat } = await import('./features/chat/chat');
+    localStorage.clear();
+    const api = { versionBack: () => 1, preguntar: () => NEVER };
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: api }] });
+    const f = TestBed.createComponent(Chat);
+    f.detectChanges();
+    const chat = f.componentInstance;
+    chat.pregunta = 'primera';
+    chat.enviar();
+    expect(chat.pregunta).toBe('');
+    chat.pregunta = 'segunda';
+    chat.enviar();
+    expect(chat.pregunta).toBe('segunda');
+    expect(TestBed.inject(ChatStore).mensajes().filter((m) => m.rol === 'usuario').length).toBe(1);
+    TestBed.resetTestingModule();
+  });
+});
+
+describe('Buscador: Enter antes de que lleguen los resultados', () => {
+  async function montar(demora = 0) {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter, Router } = await import('@angular/router');
+    const { delay, of } = await import('rxjs');
+    const { ApiService } = await import('./core/api.service');
+    const { Buscador } = await import('./shared/buscador');
+    const lista = (q: string) => of([{ curso: 'C', leccion: q === 'mcp' ? 1 : 2, titulo: q, puntaje: 1, extracto: '' }]);
+    const buscar = (q: string) => (demora ? lista(q).pipe(delay(demora)) : lista(q));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { cursos: () => of([]), buscar } }],
+    });
+    const f = TestBed.createComponent(Buscador);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const escribir = (q: string) => {
+      f.componentInstance.consulta.set(q);
+      f.componentInstance.abierto.set(true);
+      f.detectChanges();
+    };
+    const tecla = (key: string) => f.componentInstance.teclas(new KeyboardEvent('keydown', { key }));
+    const esperar = () => new Promise((r) => setTimeout(r, 350));
+    escribir('mcp');
+    await esperar();
+    return { TestBed, navegar, escribir, tecla, esperar };
+  }
+
+  it('espera y abre el resultado de lo que está escrito, no el anterior', async () => {
+    const { TestBed, navegar, escribir, tecla, esperar } = await montar();
+    escribir('hooks');
+    tecla('Enter');
+    expect(navegar).not.toHaveBeenCalled();
+    await esperar();
+    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/curso', 'C', 'leccion', 2], { queryParams: { q: 'hooks' } });
+    TestBed.resetTestingModule();
+  });
+
+  it('una respuesta lenta de la búsqueda anterior no se toma por la nueva', async () => {
+    // La de "mcp" llega a los 500 ms, con "hooks" ya escrito pero todavía sin pedir.
+    const { TestBed, navegar, escribir, tecla, esperar } = await montar(250);
+    escribir('hooks');
+    await new Promise((r) => setTimeout(r, 200));
+    tecla('Enter');
+    expect(navegar).not.toHaveBeenCalled();
+    await esperar();
+    await esperar();
+    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/curso', 'C', 'leccion', 2], { queryParams: { q: 'hooks' } });
+    TestBed.resetTestingModule();
+  });
+
+  it('no abre nada si después de Enter se cierra o se cambia la búsqueda', async () => {
+    const { TestBed, navegar, escribir, tecla, esperar } = await montar();
+    escribir('hooks');
+    tecla('Enter');
+    tecla('Escape');
+    await esperar();
+    escribir('skills');
+    tecla('Enter');
+    escribir('agentes');
+    await esperar();
+    expect(navegar).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+  });
+
+  it('con los resultados al día, Enter abre enseguida', async () => {
+    const { TestBed, navegar, tecla } = await montar();
+    tecla('Enter');
+    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/curso', 'C', 'leccion', 1], { queryParams: { q: 'mcp' } });
+    TestBed.resetTestingModule();
+  });
+});
+
+describe('Lección: respuestas fuera de orden', () => {
+  it('una carga lenta no reemplaza a la lección actual ni cambia "Continuar donde quedaste"', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { Subject, of } = await import('rxjs');
+    const { ApiService } = await import('./core/api.service');
+    const { ProgresoService } = await import('./core/progreso.service');
+    const { LeccionPagina } = await import('./features/leccion/leccion');
+    localStorage.clear();
+    const cargas = [1, 2, 3].map(() => new Subject<object>());
+    const api = { leccion: (_: string, n: number) => cargas[n - 1], lecciones: () => of([1, 2, 3].map((numero) => ({ numero, titulo: `T${numero}` }))) };
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: api }] });
+    const f = TestBed.createComponent(LeccionPagina);
+    const abrir = (n: string) => {
+      f.componentRef.setInput('curso', 'C');
+      f.componentRef.setInput('numero', n);
+      f.detectChanges();
+    };
+    const llega = (n: number) => {
+      cargas[n - 1].next({ curso: 'C', numero: n, titulo: `T${n}`, texto: 'x' });
+      cargas[n - 1].complete();
+    };
+    const progreso = TestBed.inject(ProgresoService);
+    abrir('1');
+    abrir('2');
+    llega(2);
+    llega(1);
+    expect(f.componentInstance.leccion()?.numero).toBe(2);
+    expect(progreso.ultima()?.numero).toBe(2);
+    // Tampoco cuenta como visita si se sale de la página antes de que cargue.
+    abrir('3');
+    await new Promise((r) => setTimeout(r));
+    f.destroy();
+    llega(3);
+    expect(progreso.ultima()?.numero).toBe(2);
+    TestBed.resetTestingModule();
+  });
+});
+
+describe('formatearNota: listas numeradas cortadas', () => {
+  it('siguen con su número después de un texto o un comando', async () => {
+    const { formatearNota } = await import('./shared/formato-nota');
+    const listas = formatearNota('Lección 1 - X\n\nPasos:\n1. Instala.\n    npm i\n2. Levanta.\n3. Abre.\n\nOtros:\n1. Uno.').filter((b) => b.tipo === 'ol');
+    expect(listas.map((l) => [l.inicio, l.items.length])).toEqual([[1, 1], [2, 2], [1, 1]]);
+  });
+
+  it('la lección las muestra con ese número', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { of } = await import('rxjs');
+    const { ApiService } = await import('./core/api.service');
+    const { LeccionPagina } = await import('./features/leccion/leccion');
+    localStorage.clear();
+    const texto = 'Lección 1 - X\n\nPasos:\n1. Instala.\n    npm i\n2. Levanta.';
+    const api = { leccion: () => of({ curso: 'C', numero: 1, titulo: 'X', texto }), lecciones: () => of([{ numero: 1, titulo: 'X' }]) };
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ApiService, useValue: api }] });
+    const f = TestBed.createComponent(LeccionPagina);
+    f.componentRef.setInput('curso', 'C');
+    f.componentRef.setInput('numero', '1');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    const listas = [...(f.nativeElement as HTMLElement).querySelectorAll('ol')];
+    expect(listas.map((l) => l.start)).toEqual([1, 2]);
+    TestBed.resetTestingModule();
+  });
+});
+
+describe('Buscador: el back arranca después que el front', () => {
+  it('vuelve a pedir los cursos al buscar, y deja de pedirlos cuando ya los tiene', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { of, throwError } = await import('rxjs');
+    const { ApiService } = await import('./core/api.service');
+    const { Buscador } = await import('./shared/buscador');
+    let vivo = false;
+    const cursos = vi.fn(() => (vivo ? of([{ curso: 'C', lecciones: 1 }]) : throwError(() => new Error('sin back'))));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ApiService, useValue: { cursos, buscar: () => of([]) } }],
+    });
+    const f = TestBed.createComponent(Buscador);
+    const buscar = async (q: string) => {
+      f.componentInstance.consulta.set(q);
+      f.detectChanges();
+      await new Promise((r) => setTimeout(r, 350));
+    };
+    await buscar('mcp');
+    expect(f.componentInstance.cursos()).toEqual([]);
+    vivo = true;
+    await buscar('hooks');
+    expect(f.componentInstance.cursos()).toEqual([{ curso: 'C', lecciones: 1 }]);
+    const pedidos = cursos.mock.calls.length;
+    await buscar('skills');
+    expect(cursos).toHaveBeenCalledTimes(pedidos);
+    TestBed.resetTestingModule();
+  });
+});

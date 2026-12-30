@@ -74,6 +74,12 @@ export class Buscador {
   readonly error = signal<string | null>(null);
   readonly cursos = signal<Curso[]>([]);
   readonly resultados = signal<ResultadoBusqueda[]>([]);
+  /** Búsqueda a la que corresponden los resultados que se muestran. */
+  private resultadosDe = '';
+  /** Búsqueda en la que se pulsó Enter antes de que llegaran sus resultados. */
+  private enterPendiente: string | null = null;
+  /** Identifica la búsqueda escrita ahora: curso + texto. */
+  private readonly clave = computed(() => claveDe(this.consulta().trim(), this.curso()));
   readonly terminos = computed(() => terminosDe(this.consulta()));
   /** Cursos cuyo nombre contiene todas las palabras buscadas (por ejemplo "mcp" o "agent skills"). */
   readonly cursosQueCoinciden = computed(() => {
@@ -90,7 +96,7 @@ export class Buscador {
   });
 
   constructor() {
-    this.api.cursos().subscribe({ next: (c) => this.cursos.set(c), error: () => {} });
+    this.cargarCursos();
 
     // Busca 250 ms después de la última tecla; una búsqueda nueva cancela la anterior.
     const filtros = computed(() => ({ q: this.consulta().trim(), curso: this.curso() }));
@@ -99,21 +105,33 @@ export class Buscador {
         debounceTime(250),
         distinctUntilChanged((a, b) => a.q === b.q && a.curso === b.curso),
         switchMap(({ q, curso }) => {
-          if (q.length < 2) return of({ lista: [] as ResultadoBusqueda[], error: null });
+          const clave = claveDe(q, curso);
+          if (q.length < 2) return of({ clave, lista: [] as ResultadoBusqueda[], error: null });
+          // El back no respondía al abrir la página: se piden de nuevo para el filtro.
+          if (!this.cursos().length) this.cargarCursos();
           this.cargando.set(true);
           return this.api.buscar(q, curso || undefined).pipe(
-            map((lista) => ({ lista, error: null as string | null })),
-            catchError((e) => of({ lista: [] as ResultadoBusqueda[], error: mensajeDeError(e) })),
+            map((lista) => ({ clave, lista, error: null as string | null })),
+            catchError((e) => of({ clave, lista: [] as ResultadoBusqueda[], error: mensajeDeError(e) })),
           );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe(({ lista, error }) => {
+      .subscribe(({ clave, lista, error }) => {
         this.cargando.set(false);
         this.error.set(error);
         this.resultados.set(lista);
         this.activo.set(0);
+        this.resultadosDe = clave;
+        if (this.enterPendiente !== clave) return;
+        this.enterPendiente = null;
+        if (lista.length && this.abierto() && this.clave() === clave) this.abrir(lista[0]);
       });
+  }
+
+  private cargarCursos(): void {
+    // Si falla no se avisa aquí: la búsqueda muestra su propio error y la siguiente lo reintenta.
+    this.api.cursos().subscribe({ next: (c) => this.cursos.set(c), error: () => {} });
   }
 
   /** Lleva a la portada con la tarjeta de ese curso girada. */
@@ -137,6 +155,10 @@ export class Buscador {
     } else if (evento.key === 'ArrowUp' && total) {
       evento.preventDefault();
       this.activo.update((i) => (i - 1 + total) % total);
+    } else if (evento.key === 'Enter' && this.resultadosDe !== this.clave()) {
+      // Los resultados visibles son de la búsqueda anterior: se abre el primero cuando lleguen los nuevos.
+      evento.preventDefault();
+      this.enterPendiente = this.clave();
     } else if (evento.key === 'Enter' && total) {
       evento.preventDefault();
       this.abrir(this.resultados()[this.activo()]);
@@ -180,4 +202,8 @@ export class Buscador {
   clicFuera(evento: MouseEvent): void {
     if (!this.host.nativeElement.contains(evento.target as Node)) this.abierto.set(false);
   }
+}
+
+function claveDe(q: string, curso: string): string {
+  return `${curso}\n${q}`;
 }

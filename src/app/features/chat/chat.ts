@@ -124,6 +124,8 @@ export class Chat {
   }
 
   enviar(): void {
+    // Mientras responde no se puede enviar: se conserva lo escrito.
+    if (this.store.cargando()) return;
     this.store.enviar(this.pregunta);
     this.pregunta = '';
   }

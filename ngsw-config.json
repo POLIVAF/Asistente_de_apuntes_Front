@@ -19,7 +19,7 @@
   "dataGroups": [
     {
       "name": "api-apuntes",
-      "urls": ["/api/salud", "/api/cursos", "/api/cursos/**", "/api/buscar"],
+      "urls": ["/api/cursos", "/api/cursos/**", "/api/buscar"],
       "cacheConfig": { "strategy": "freshness", "timeout": "3s", "maxSize": 400, "maxAge": "30d" }
     }
   ]
