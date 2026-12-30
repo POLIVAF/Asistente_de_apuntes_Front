@@ -17,6 +17,7 @@ import { Subscription, forkJoin } from 'rxjs';
 import { ApiService, ESTATICO, Leccion, LeccionResumen, mensajeDeError } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
 import { ProgresoService } from '../../core/progreso.service';
+import { crearCopiador } from '../../shared/copiar';
 import { formatearNota } from '../../shared/formato-nota';
 import { Texto, terminosDe } from '../../shared/resaltar';
 
@@ -156,7 +157,9 @@ export class LeccionPagina {
   readonly lista = signal<LeccionResumen[]>([]);
   readonly error = signal<string | null>(null);
   readonly avance = signal(0);
-  readonly copiado = signal<number | null>(null);
+  private readonly copiador = crearCopiador();
+  readonly copiado = this.copiador.copiado;
+  readonly copiar = this.copiador.copiar;
   private readonly intento = signal(0);
 
   readonly bloques = computed(() => formatearNota(this.leccion()?.texto ?? ''));
@@ -235,16 +238,6 @@ export class LeccionPagina {
 
   irA(id: string): void {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  async copiar(texto: string, indice: number): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(texto);
-      this.copiado.set(indice);
-      setTimeout(() => this.copiado.set(null), 1500);
-    } catch {
-      // Sin permiso de portapapeles: no se hace nada.
-    }
   }
 
   preguntarSobre(l: Leccion): void {
