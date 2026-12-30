@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -6,6 +6,7 @@ import { ESTATICO } from '../../core/api.service';
 import { ChatStore } from '../../core/chat.store';
 import { enlazarCitas } from '../../shared/citas';
 import { ClaudeLogo } from '../../shared/claude-logo';
+import { crearCopiador } from '../../shared/copiar';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
 /** Conversación con el asistente: preguntas sobre los apuntes. */
@@ -101,7 +102,9 @@ export class Chat {
   private readonly lista = viewChild.required<ElementRef<HTMLElement>>('lista');
 
   protected readonly estatico = ESTATICO;
-  readonly copiado = signal<number | null>(null);
+  private readonly copiador = crearCopiador();
+  readonly copiado = this.copiador.copiado;
+  readonly copiar = this.copiador.copiar;
   pregunta = '';
   readonly sugerencias = [
     '¿Qué es MCP y para qué sirve?',
@@ -144,16 +147,6 @@ export class Chat {
     if (destino?.startsWith('/curso/')) {
       evento.preventDefault();
       this.router.navigateByUrl(destino);
-    }
-  }
-
-  async copiar(texto: string, indice: number): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(texto);
-      this.copiado.set(indice);
-      setTimeout(() => this.copiado.set(null), 1500);
-    } catch {
-      // Sin permiso de portapapeles: no se hace nada.
     }
   }
 

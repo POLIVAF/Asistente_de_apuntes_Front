@@ -420,3 +420,52 @@ describe('Buscador: el back arranca después que el front', () => {
     TestBed.resetTestingModule();
   });
 });
+
+describe('Búsqueda de la versión pública', () => {
+  it('cuenta las apariciones, el título pesa el triple y repetir la búsqueda da lo mismo', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { HttpClient } = await import('@angular/common/http');
+    const { of } = await import('rxjs');
+    const { ApuntesEstaticos } = await import('./core/apuntes-estaticos');
+    const lecciones = [
+      { numero: 1, titulo: 'Inicio', texto: 'Skills y skills. SKILLS otra vez' },
+      { numero: 2, titulo: 'Skills', texto: 'Una skills aquí, constructor' },
+      { numero: 3, titulo: 'Nada', texto: 'Otro tema' },
+    ];
+    const http = { get: () => of({ generado: '', cursos: [{ curso: 'C', lecciones }] }) };
+    TestBed.configureTestingModule({ providers: [{ provide: HttpClient, useValue: http }] });
+    const servicio = TestBed.inject(ApuntesEstaticos);
+    const buscar = (q: string) => {
+      let r: [number, number][] = [];
+      servicio.buscar(q).subscribe((x) => (r = x.map((y) => [y.leccion, y.puntaje])));
+      return r;
+    };
+    expect(buscar('skills')).toEqual([[2, 4], [1, 3]]);
+    expect(buscar('skills')).toEqual([[2, 4], [1, 3]]);
+    expect(buscar('constructor')).toEqual([[2, 1]]);
+    expect(buscar('tostring')).toEqual([]);
+    TestBed.resetTestingModule();
+  });
+});
+
+describe('Copiar', () => {
+  it('marca lo copiado un momento, y no marca nada si no hay permiso', async () => {
+    const { crearCopiador } = await import('./shared/copiar');
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('sin permiso'));
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    vi.useFakeTimers();
+    try {
+      const { copiado, copiar } = crearCopiador();
+      await copiar('hola', 2);
+      expect(writeText).toHaveBeenCalledWith('hola');
+      expect(copiado()).toBe(2);
+      vi.advanceTimersByTime(1500);
+      expect(copiado()).toBe(null);
+      await copiar('chao', 1);
+      expect(copiado()).toBe(null);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});

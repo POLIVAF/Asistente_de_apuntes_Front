@@ -16,6 +16,8 @@ interface Apuntes {
 @Injectable({ providedIn: 'root' })
 export class ApuntesEstaticos {
   private readonly datos$ = inject(HttpClient).get<Apuntes>('apuntes.json').pipe(shareReplay(1));
+  /** Cuántas veces sale cada palabra en cada lección. Los apuntes no cambian: se cuenta una sola vez. */
+  private readonly contadas = new WeakMap<object, Map<string, number>>();
 
   salud(): Observable<Salud> {
     return this.datos$.pipe(map((d) => ({ estado: 'estatico', cursos: d.cursos.length, modelo: 'versión estática', esfuerzo: '' })));
@@ -49,10 +51,10 @@ export class ApuntesEstaticos {
         const resultados: ResultadoBusqueda[] = [];
         for (const c of cursos) {
           for (const l of c.lecciones) {
-            const cuerpo = palabras(l.texto);
+            const cuerpo = this.contar(l);
             const titulo = new Set(palabras(l.titulo));
             let puntaje = 0;
-            for (const t of terminos) puntaje += cuerpo.filter((p) => p === t).length + (titulo.has(t) ? 3 : 0);
+            for (const t of terminos) puntaje += (cuerpo.get(t) ?? 0) + (titulo.has(t) ? 3 : 0);
             if (puntaje) {
               resultados.push({ curso: c.curso, leccion: l.numero, titulo: l.titulo, puntaje, extracto: extracto(l.texto, terminos) });
             }
@@ -75,6 +77,16 @@ export class ApuntesEstaticos {
         },
       }),
     );
+  }
+
+  private contar(l: { texto: string }): Map<string, number> {
+    let cuenta = this.contadas.get(l);
+    if (!cuenta) {
+      cuenta = new Map();
+      for (const p of palabras(l.texto)) cuenta.set(p, (cuenta.get(p) ?? 0) + 1);
+      this.contadas.set(l, cuenta);
+    }
+    return cuenta;
   }
 
   private curso(d: Apuntes, nombre: string) {
