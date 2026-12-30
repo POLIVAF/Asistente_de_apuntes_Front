@@ -33,8 +33,9 @@ function vivo(pid) {
   try {
     process.kill(pid, 0);
     return true;
-  } catch {
-    return false;
+  } catch (e) {
+    // EPERM: existe, pero es de Windows o de otro usuario y no se puede consultar. No es que haya muerto.
+    return e.code === 'EPERM';
   }
 }
 
